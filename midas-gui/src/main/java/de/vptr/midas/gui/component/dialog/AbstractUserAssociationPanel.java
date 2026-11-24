@@ -21,6 +21,7 @@ import de.vptr.midas.gui.component.button.RefreshButton;
 import de.vptr.midas.gui.dto.UserResponseDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
+import de.vptr.midas.gui.util.LogSanitizer;
 import de.vptr.midas.gui.util.NotificationUtil;
 
 /** Base dialog panel for managing user associations (e.g. account users, group members). */
@@ -139,7 +140,7 @@ public abstract class AbstractUserAssociationPanel<T, U> extends FormDialog {
         } catch (final ServiceException e) {
             NotificationUtil.showError(e, errorMessage);
         } catch (final RuntimeException e) {
-            this.log.error("Unexpected error: " + errorMessage, e);
+            this.log.errorf(e, "Unexpected error: %s", LogSanitizer.sanitize(errorMessage));
             NotificationUtil.showError("Unexpected error occurred");
         }
     }

@@ -8,6 +8,7 @@ import org.jboss.logging.Logger;
 
 import de.vptr.midas.gui.client.AuthClient;
 import de.vptr.midas.gui.exception.AuthenticationException;
+import de.vptr.midas.gui.util.LogSanitizer;
 
 /** Component. */
 @Dependent
@@ -29,7 +30,7 @@ public class GreetService {
      *             if the user is not authenticated
      */
     public String greet(final String name) {
-        LOG.debugf("GreetService.greet called with name: %s", name);
+        LOG.debugf("GreetService.greet called with name: %s", LogSanitizer.sanitize(name));
 
         final var authHeader = this.authService.getAuthorizationHeader();
         if (authHeader == null) {

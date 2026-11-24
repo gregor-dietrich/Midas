@@ -22,6 +22,7 @@ import de.vptr.midas.gui.dto.PostCategoryResponseDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.PostCategoryService;
+import de.vptr.midas.gui.util.LogSanitizer;
 
 /** Base view for post category hierarchies shared between normal and admin views. */
 public abstract class AbstractPostCategoryBaseView extends AbstractAsyncDataView implements BeforeEnterObserver {
@@ -53,7 +54,7 @@ public abstract class AbstractPostCategoryBaseView extends AbstractAsyncDataView
                 return;
             }
         } catch (final AuthenticationException e) {
-            LOG.debugf("Authentication required: %s", e.getMessage());
+            LOG.debugf("Authentication required: %s", LogSanitizer.sanitize(e.getMessage()));
             event.forwardTo(LoginView.class);
             return;
         }

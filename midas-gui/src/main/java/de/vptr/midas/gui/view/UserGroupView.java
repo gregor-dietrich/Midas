@@ -27,6 +27,7 @@ import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.UserGroupService;
 import de.vptr.midas.gui.service.UserService;
+import de.vptr.midas.gui.util.LogSanitizer;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.UiConstants;
 
@@ -67,7 +68,7 @@ public class UserGroupView extends AbstractAsyncDataView implements BeforeEnterO
         try {
             this.authService.requireAuthorizationHeader();
         } catch (final AuthenticationException e) {
-            LOG.debugf("Authentication required: %s", e.getMessage());
+            LOG.debugf("Authentication required: %s", LogSanitizer.sanitize(e.getMessage()));
             event.forwardTo(LoginView.class);
             return;
         }
@@ -163,7 +164,7 @@ public class UserGroupView extends AbstractAsyncDataView implements BeforeEnterO
     private void searchGroups(final String query) {
         final var sl = Objects.requireNonNull(this.searchLayout);
         sl.setSearching(true);
-        LOG.infof("Starting async group search with query: %s", query);
+        LOG.infof("Starting async group search with query: %s", LogSanitizer.sanitize(query));
 
         final String capturedUserId = this.currentUserId;
 

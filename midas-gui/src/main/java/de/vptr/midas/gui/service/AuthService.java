@@ -51,7 +51,7 @@ public class AuthService {
     public AuthResultDto authenticate(final String username, final String password) {
         LOG.trace("Starting authentication");
 
-        if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
+        if (isBlank(username) || isBlank(password)) {
             LOG.trace("Username or password is empty");
             return AuthResultDto.invalidInput();
         }
@@ -68,17 +68,7 @@ public class AuthService {
                 return AuthResultDto.backendUnavailable();
             }
 
-            withSessionLock(session, () -> {
-                final var previousSessionId = SESSION_ID_ATTRIBUTE.read(session, LOG).orElse(null);
-                if (previousSessionId != null) {
-                    this.sessionAuthorizationStore.revokeSession(previousSessionId);
-                }
-                final var sessionId = this.sessionAuthorizationStore.createSession(authHeader);
-
-                USERNAME_ATTRIBUTE.write(session, username);
-                SESSION_ID_ATTRIBUTE.write(session, sessionId);
-                AUTHENTICATED_ATTRIBUTE.write(session, Boolean.TRUE);
-            });
+            this.establishSession(session, username, authHeader);
 
             LOG.trace("User authenticated successfully");
             return AuthResultDto.success();
@@ -98,6 +88,24 @@ public class AuthService {
             LOG.error("Unexpected error during authentication", e);
             return AuthResultDto.backendUnavailable();
         }
+    }
+
+    private static boolean isBlank(@Nullable final String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    private void establishSession(final VaadinSession session, final String username, final String authHeader) {
+        withSessionLock(session, () -> {
+            final var previousSessionId = SESSION_ID_ATTRIBUTE.read(session, LOG).orElse(null);
+            if (previousSessionId != null) {
+                this.sessionAuthorizationStore.revokeSession(previousSessionId);
+            }
+            final var sessionId = this.sessionAuthorizationStore.createSession(authHeader);
+
+            USERNAME_ATTRIBUTE.write(session, username);
+            SESSION_ID_ATTRIBUTE.write(session, sessionId);
+            AUTHENTICATED_ATTRIBUTE.write(session, Boolean.TRUE);
+        });
     }
 
     /** Logs out the current user. */

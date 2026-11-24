@@ -48,7 +48,8 @@ public final class ErrorMessageUtil {
                 }
             }
         } catch (final RuntimeException e) {
-            LOG.warnf("Failed to extract error message from %s response: %s", response.getStatus(), e.getMessage());
+            LOG.warnf("Failed to extract error message from %s response: %s", response.getStatus(),
+                    LogSanitizer.sanitize(e.getMessage()));
         }
 
         return "HTTP " + response.getStatus();
