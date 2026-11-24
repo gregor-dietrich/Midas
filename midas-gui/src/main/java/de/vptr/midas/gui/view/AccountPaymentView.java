@@ -12,6 +12,9 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import jakarta.annotation.Nullable;
+import jakarta.inject.Inject;
+
 import org.vaadin.lineawesome.LineAwesomeIcon;
 
 import com.vaadin.flow.component.UI;
@@ -52,8 +55,6 @@ import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.NotificationUtil;
 import de.vptr.midas.gui.util.UiAsyncExecutor;
-import jakarta.annotation.Nullable;
-import jakarta.inject.Inject;
 
 /** AccountPaymentView view. */
 @Route(value = "accounts/:accountId", layout = MainLayout.class)

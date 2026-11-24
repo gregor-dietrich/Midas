@@ -3,6 +3,9 @@ package de.vptr.midas.gui.view;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 
+import jakarta.annotation.Nullable;
+import jakarta.inject.Inject;
+
 import org.jboss.logging.Logger;
 
 import com.vaadin.flow.component.button.Button;
@@ -19,8 +22,6 @@ import de.vptr.midas.gui.service.PostCategoryService;
 import de.vptr.midas.gui.service.PostService;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.NotificationUtil;
-import jakarta.annotation.Nullable;
-import jakarta.inject.Inject;
 
 /** Detail view for a single post category. */
 @Route(value = "categories", layout = MainLayout.class)

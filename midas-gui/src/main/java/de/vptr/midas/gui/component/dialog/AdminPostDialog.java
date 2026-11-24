@@ -3,6 +3,8 @@ package de.vptr.midas.gui.component.dialog;
 import java.util.List;
 import java.util.Objects;
 
+import jakarta.annotation.Nullable;
+
 import org.jboss.logging.Logger;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -19,7 +21,6 @@ import de.vptr.midas.gui.service.PostService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import jakarta.annotation.Nullable;
 
 /**
  * Dialog for creating and editing posts in the admin view. Encapsulates form fields, binder, and save/cancel logic.

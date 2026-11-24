@@ -4,6 +4,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import jakarta.annotation.Nullable;
+
 import org.jboss.logging.Logger;
 
 import com.vaadin.flow.component.button.Button;
@@ -21,7 +23,6 @@ import com.vaadin.flow.function.ValueProvider;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.util.NotificationUtil;
-import jakarta.annotation.Nullable;
 
 /** Base class for admin entity dialogs to unify layout, binder handling, and save/cancel flows. */
 public abstract class AbstractAdminEntityDialogBase<T> extends FormDialog {

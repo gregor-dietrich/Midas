@@ -6,12 +6,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import de.vptr.midas.api.dto.PaymentDto;
-import de.vptr.midas.api.dto.PaymentResponseDto;
-import de.vptr.midas.api.entity.AccountEntity;
-import de.vptr.midas.api.entity.PaymentEntity;
-import de.vptr.midas.api.entity.UserEntity;
-import de.vptr.midas.api.util.SearchQueryUtil;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -19,6 +13,13 @@ import jakarta.transaction.Transactional;
 import jakarta.validation.ValidationException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
+
+import de.vptr.midas.api.dto.PaymentDto;
+import de.vptr.midas.api.dto.PaymentResponseDto;
+import de.vptr.midas.api.entity.AccountEntity;
+import de.vptr.midas.api.entity.PaymentEntity;
+import de.vptr.midas.api.entity.UserEntity;
+import de.vptr.midas.api.util.SearchQueryUtil;
 
 /** Service for payment business logic. */
 @ApplicationScoped

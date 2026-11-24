@@ -4,8 +4,9 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import io.vertx.core.http.HttpServerRequest;
 import jakarta.annotation.Nullable;
+
+import io.vertx.core.http.HttpServerRequest;
 
 /** Utility for resolving client IP addresses from HTTP requests. */
 public final class IpUtil {

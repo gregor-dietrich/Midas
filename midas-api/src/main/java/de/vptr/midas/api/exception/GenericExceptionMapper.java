@@ -1,8 +1,5 @@
 package de.vptr.midas.api.exception;
 
-import org.hibernate.exception.ConstraintViolationException;
-import org.jboss.logging.Logger;
-
 import jakarta.annotation.Nullable;
 import jakarta.annotation.Priority;
 import jakarta.ws.rs.Priorities;
@@ -12,6 +9,9 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
+
+import org.hibernate.exception.ConstraintViolationException;
+import org.jboss.logging.Logger;
 
 // Note: ExceptionMapper<Exception> intentionally excludes Error subclasses
 // (OOM, SOE) which should propagate to the container.

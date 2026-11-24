@@ -4,6 +4,9 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 
+import jakarta.annotation.Nullable;
+import jakarta.ws.rs.ProcessingException;
+
 import org.jboss.logging.Logger;
 
 import com.vaadin.flow.component.UI;
@@ -15,8 +18,6 @@ import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.view.BackendErrorView;
 import de.vptr.midas.gui.view.LoginView;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import jakarta.annotation.Nullable;
-import jakarta.ws.rs.ProcessingException;
 
 /** Handler for error events. */
 public final class MidasErrorHandler {

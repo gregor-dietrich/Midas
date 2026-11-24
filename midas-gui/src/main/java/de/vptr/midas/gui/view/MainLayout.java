@@ -2,6 +2,8 @@ package de.vptr.midas.gui.view;
 
 import java.util.Objects;
 
+import jakarta.annotation.Nullable;
+
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -9,7 +11,6 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import de.vptr.midas.gui.component.button.AdminViewButton;
 import de.vptr.midas.gui.component.button.ThemeToggleButton;
 import de.vptr.midas.gui.component.tabs.NavigationTabs;
-import jakarta.annotation.Nullable;
 
 /** Layout for main. */
 public class MainLayout extends AbstractMainLayoutBase {

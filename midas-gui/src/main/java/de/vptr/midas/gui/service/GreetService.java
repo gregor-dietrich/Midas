@@ -1,12 +1,13 @@
 package de.vptr.midas.gui.service;
 
+import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Inject;
+
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
 
 import de.vptr.midas.gui.client.AuthClient;
 import de.vptr.midas.gui.exception.AuthenticationException;
-import jakarta.enterprise.context.Dependent;
-import jakarta.inject.Inject;
 
 /** Component. */
 @Dependent

@@ -1,5 +1,9 @@
 package de.vptr.midas.gui.service;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.inject.Inject;
+
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
 
@@ -7,9 +11,6 @@ import de.vptr.midas.gui.client.AuthClient;
 import de.vptr.midas.gui.client.BackendHealthClient;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.quarkus.runtime.StartupEvent;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
-import jakarta.inject.Inject;
 
 /**
  * Eagerly initializes REST clients at Quarkus startup on the main thread.

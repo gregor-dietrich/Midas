@@ -8,6 +8,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import jakarta.annotation.Nullable;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.validation.ValidationException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
+
 import de.vptr.midas.api.dto.PostDto;
 import de.vptr.midas.api.dto.PostResponseDto;
 import de.vptr.midas.api.entity.PostCategoryEntity;
@@ -17,13 +25,6 @@ import de.vptr.midas.api.entity.UserEntity;
 import de.vptr.midas.api.security.HtmlSanitizerService;
 import de.vptr.midas.api.util.SearchQueryUtil;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import jakarta.annotation.Nullable;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
-import jakarta.validation.ValidationException;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
 
 /** Service for post business logic. */
 @ApplicationScoped

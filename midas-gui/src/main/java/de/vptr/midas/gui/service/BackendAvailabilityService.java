@@ -2,6 +2,9 @@ package de.vptr.midas.gui.service;
 
 import java.time.temporal.ChronoUnit;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
 import org.eclipse.microprofile.faulttolerance.Fallback;
 import org.eclipse.microprofile.faulttolerance.Retry;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -9,8 +12,6 @@ import org.jboss.logging.Logger;
 
 import de.vptr.midas.gui.client.BackendHealthClient;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 
 /**
  * Service for checking backend availability during navigation.

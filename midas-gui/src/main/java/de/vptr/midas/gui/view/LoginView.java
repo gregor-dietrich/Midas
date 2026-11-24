@@ -2,6 +2,8 @@ package de.vptr.midas.gui.view;
 
 import java.util.concurrent.TimeoutException;
 
+import jakarta.inject.Inject;
+
 import org.jboss.logging.Logger;
 import org.vaadin.lineawesome.LineAwesomeIcon;
 
@@ -22,7 +24,6 @@ import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.NotificationUtil;
 import de.vptr.midas.gui.util.UiAsyncExecutor;
-import jakarta.inject.Inject;
 
 /** Login view for user authentication. */
 @Route(value = "login", layout = MainLayout.class)

@@ -3,15 +3,16 @@ package de.vptr.midas.gui.util;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import jakarta.annotation.Nullable;
+import jakarta.ws.rs.ProcessingException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
+
 import org.jboss.logging.Logger;
 
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.service.AuthService;
-import jakarta.annotation.Nullable;
-import jakarta.ws.rs.ProcessingException;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
 
 /**
  * Centralises the duplicated try/catch exception-handling pattern found in every GUI service method that calls a REST

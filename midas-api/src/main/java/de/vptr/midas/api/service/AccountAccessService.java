@@ -11,6 +11,13 @@ import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Function;
 
+import jakarta.annotation.Nullable;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
+
 import de.vptr.midas.api.dto.AccountResponseDto;
 import de.vptr.midas.api.dto.BalancePointDto;
 import de.vptr.midas.api.dto.PaymentResponseDto;
@@ -24,12 +31,6 @@ import de.vptr.midas.api.entity.UserEntity;
 import de.vptr.midas.api.util.PerformanceMonitor;
 import de.vptr.midas.api.util.QueryAggregationUtil;
 import de.vptr.midas.api.util.SearchQueryUtil;
-import jakarta.annotation.Nullable;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
 
 /** Service for account access, user-account linking, and account queries. */
 @ApplicationScoped
