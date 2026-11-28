@@ -14,7 +14,7 @@ This is a single Git repository with two Maven modules:
 midas/
 ├── midas-api/            # Backend REST API (Maven module)
 ├── midas-gui/            # Frontend web application (Maven module)
-├── scripts/              # Project-only scripts (build, dev, openapi, password, lockfile, release)
+├── scripts/              # Project-only scripts (build, dev, openapi, password, lockfile, release, base-image check)
 ├── docker-compose.yml    # Full-stack Docker Compose
 └── Makefile              # Orchestrates both subprojects
 ```
@@ -23,7 +23,7 @@ midas/
 
 - JDK 25: [Download
   (Adoptium)](https://adoptium.net/temurin/releases/?os=any&arch=any&version=25)
-- Python 3.11 (or later), for devkit's build scripts
+- Python 3.11 (or later), for devkit's build scripts and the base-image check
 - Node.js 22.22.2 (or later) with npm, for `make lint`'s and `make format`'s
   Markdown gate
 - curl, tar and sha256sum or shasum: devkit downloads its pinned Maven on the
@@ -85,6 +85,7 @@ make audit           # Run OWASP dependency-check (NVD_API_KEY or .env.build)
 make branch          # create or reset a git branch from a source (prompts for names and pushes)
 make build           # mvn package, docker buildx (ONLY=<module> limits it to one)
 make check           # verify the local environment
+make check-base-images # check the Temurin bases' JAVA_VERSION and trusted roots (needs Docker with buildx, keytool, network)
 make check-devkit    # verify .devkit links to the pin
 make check-java      # Verify checkstyle-project.xml, FRONTEND_DIR, Python >= 3.11, the devkit parent POM, then (the first run downloads devkit's pinned Maven) the JDK and Maven versions and the pom's version pins
 make clean           # mvn clean, plus logs and frontend build output
@@ -112,6 +113,7 @@ make regen-lockfile  # update the frontend lockfile to package.json once npm ci 
 make release         # pull from origin/main, test, make tag, and buildx-push multi-platform images
 make tag             # sign and push a new release tag at the default branch tip (suggests the next version)
 make test            # Run the Maven test suite (mvn verify)
+make test-scripts     # run the Python tests of the scripts
 make untag           # delete a local and remote git tag (prompts for tag to delete)
 ```
 
@@ -254,6 +256,16 @@ docker compose up -d --build
 
 `SQL_PASSWORD` and `APP_BOOTSTRAP_ADMIN_PASSWORD` must be set (e.g. in `.env`)
 before the first `docker compose up`; see the table below.
+
+### Trusted Certificates
+
+The images reject TLS certificates issued by the compromised eMudhra
+intermediates only through the built-in trusted certificates of their Java
+runtime. A trust store of your own, such as one set with
+`-Djavax.net.ssl.trustStore` in `JDK_JAVA_OPTIONS`, must be rebuilt from the
+image's certificates, or have `emSign ECC Root CA - G3`,
+`emSign ECC Root CA - C3`, `emSign Root CA - C1` and
+`AAA Certificate Services` removed.
 
 ### Environment Variables
 

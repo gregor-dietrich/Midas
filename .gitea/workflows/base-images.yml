@@ -1,0 +1,36 @@
+# Checks the Temurin base each Dockerfile pins: its JAVA_VERSION matches its tag, all four tags
+# match, and its cacerts lacks the roots of the compromised eMudhra chains (AGENTS.md, "Docker images").
+name: base-images
+
+on:
+  pull_request:
+    # Changes to the script or this file also run it.
+    paths:
+      - "midas-api/src/main/docker/**"
+      - "midas-gui/src/main/docker/**"
+      - "scripts/check_base_images.py"
+      - ".gitea/workflows/base-images.yml"
+
+# The job uses no secret and only a read token.
+permissions:
+  contents: read
+
+jobs:
+  base-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # No later step pushes, so the token stays away from the checked code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only keytool is used, to list the base's cacerts.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          check-latest: true # not an older 25.x the runner has cached
+      # The script, not make check-base-images: every make target first fetches devkit, which on
+      # this forge needs the DEVKIT_TOKEN secret, and the check uses nothing from devkit.
+      - name: Check the base images
+        run: python3 -B scripts/check_base_images.py

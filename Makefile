@@ -9,7 +9,7 @@ endif
 include .devkit/make/common.mk
 include .devkit/make/java-maven.mk
 
-.PHONY: build dev-api dev-gui openapi password regen-lockfile release
+.PHONY: build check-base-images dev-api dev-gui openapi password regen-lockfile release test-scripts
 
 build: check ## mvn package, docker buildx (ONLY=<module> limits it to one)
 	@scripts/build.sh
@@ -31,3 +31,11 @@ regen-lockfile: ## update the frontend lockfile to package.json once npm ci reje
 
 release: ## pull from origin/main, test, make tag, and buildx-push multi-platform images
 	@scripts/release.sh
+
+# The script tests need no Maven or network access, so they run before the Java tests.
+test: test-scripts
+test-scripts: ## run the Python tests of the scripts
+	@python3 -B -m unittest discover -s scripts/tests -v
+
+check-base-images: ## check the Temurin bases' JAVA_VERSION and trusted roots (needs Docker with buildx, keytool, network)
+	@python3 -B scripts/check_base_images.py

@@ -24,7 +24,8 @@ target.
 ### Prerequisites
 
 - **JDK 25**
-- **Python 3.11+** (devkit's build scripts)
+- **Python 3.11+** (devkit's build scripts, and the project's base-image check
+  and its tests)
 - **Node.js 22.22.2+** with npm (devkit's Markdown gate in `make lint` and
   `make format`)
 - **curl**, **tar** and **sha256sum** or **shasum** (devkit downloads its
@@ -44,6 +45,8 @@ target.
   both modules.
 - `make build`: Verify environment, package applications, and build Docker
   images.
+- `make check-base-images`: Check the Temurin bases the Dockerfiles pin (see
+  Docker images below; needs Docker with buildx, `keytool` and network access).
 - `make clean`: Clean Maven artifacts, logs, `midas-gui/node_modules` and the
   generated frontend sources.
 - `make format`: Fix what markdownlint can in Markdown, then run
@@ -56,8 +59,8 @@ target.
   gate` passed the HEAD being pushed.
 - `make lint`: Run the repository gates (`make lint-repo`), then the quality
   gate plugins (including `spotless:check`) for both modules.
-- `make test`: Run full Maven test suite for both modules (requires Docker for
-  API tests).
+- `make test`: Run the Python tests of the scripts (`make test-scripts`), then
+  the full Maven test suite for both modules (requires Docker for API tests).
 - `make dev-api`: Start the backend API in Quarkus Dev Mode (port 8080).
 - `make dev-gui`: Start the frontend GUI in Quarkus Dev Mode (port 8081).
 - `make kill`: Stop this project's Quarkus/Maven JVMs and remove its docker
@@ -106,7 +109,8 @@ The project enforces very strict quality gates:
   The compiler runs with `-Werror` and `-Xlint:all` (minus `classfile`;
   `devkit-vaadin-parent` appends `-Xlint:-serial` and `-Xlint:-this-escape` for
   `midas-gui`), so any javac or ErrorProne warning fails the build.
-- **Testing**: JUnit 5, Mockito, AssertJ, and REST Assured.
+- **Testing**: JUnit 5, Mockito, AssertJ, and REST Assured; Python `unittest`
+  for the scripts (`scripts/tests/`).
 - **Coverage**: JaCoCo enforcement. The `report` goal is bound to
   `post-integration-test` so it includes `*IT` coverage; surefire and failsafe
   append to the same `target/jacoco.exec`, and a report generated at `test`
@@ -283,12 +287,43 @@ commit and run `make gate` again, until a final pass succeeds.
 - **Architecture**: Prefer composition and clear abstraction. Use MicroProfile
   Fault Tolerance in the GUI for resilient API communication.
 
+### Docker images
+
+- **One Temurin base:** the four `Dockerfile.jvm-*` (Alpine and Ubuntu in each
+  module) pin the Temurin 25 JRE base by digest in a single `FROM`, their first
+  instruction, at the same `<version>_<build>` in all four. Each module's
+  `TemurinBasePinTest` requires its two to match and to be Java 25;
+  `make check-base-images` requires all four to match. Renovate proposes a
+  version bump in one PR for all four, and a new digest under the same tag
+  (Temurin pushes its version tags again) in one PR per tag. It resolves each
+  tag on its own: while only one distribution has the new version, the pin
+  tests fail that PR; wait for the other tag, or set it by hand. The Alpine tag
+  keeps its release number (`-jre-alpine-3.24`, see `renovate.json` below).
+- **Trusted roots come from the Temurin base:** the images reject the
+  compromised eMudhra intermediates only because the base's `cacerts` lacks
+  `emSign ECC Root CA - G3`, `emSign ECC Root CA - C3`, `emSign Root CA - C1`
+  and `AAA Certificate Services`; its `blocked.certs` lists none of them. A
+  Temurin bump keeps all four out: `make check-base-images` fails on any of
+  them. Another check, by hand: the eMudhra test hosts at
+  `emudhra.we-have-a-problem.com` still fail certificate path validation from
+  the image while a control host such as `repo.maven.apache.org` succeeds.
+- **The check:** `scripts/check_base_images.py`, behind `make
+  check-base-images`, compares each image's `JAVA_VERSION` in the registry's
+  image config with its tag's `<version>_<build>` (not the digest) for every
+  platform, and lists the base's `cacerts` with `keytool` for every platform in
+  `PLATFORMS` (`scripts/lib/images.sh`). The `base-images` workflow runs it on
+  pull requests that change a module's `src/main/docker/`, the script or the
+  workflow. A change to a `FROM` line needs a passing run: the path filter
+  keeps the workflow from being a required check, and a run that never started
+  shows as nothing. Where none ran, run `make check-base-images`.
+
 ## Directory Structure
 
 - `midas-api/`: Backend service source and configuration.
 - `midas-gui/`: Frontend application source and configuration.
 - `scripts/`: Project-only shell scripts (build, dev mode, OpenAPI snapshot,
-  password, frontend lockfile, release).
+  password, frontend lockfile, release), the Python base-image check and, in
+  `scripts/tests/`, its tests.
 - `renovate.json`: the forge's weekly Renovate run proposes devkit bumps
   (`devkit.toml`, `pom.xml` and `midas-gui/pom.xml`, one PR, which lacks the
   `devkitw` copy a release that changed it needs), and bumps of the pinned
@@ -317,7 +352,10 @@ commit and run `make gate` again, until a final pass succeeds.
   mirror of `central`). The JDK, Vaadin's Node.js and `~/.m2/repository` are
   downloaded on every run: any pull request can write the forge's shared cache,
   and restoring an entry can write files anywhere in the job (the workflow's
-  header says how). Images are not built or published in CI; that stays `make
-  release`.
+  header says how). No application image is built or published in CI; that
+  stays `make release`.
+- `.gitea/workflows/base-images.yml`: the base-image check (Docker images
+  above), on the pull requests named there. It calls the script directly rather
+  than through `make`, so it fetches no devkit and reads no secret.
 - `Makefile`: Entry point for all development tasks.
 - `README.md`: General project documentation.
