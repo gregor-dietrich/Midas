@@ -23,7 +23,7 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testAccountEntity() {
-        AccountEntity entity = new AccountEntity();
+        final AccountEntity entity = new AccountEntity();
         entity.name = "Coverage Account " + System.currentTimeMillis();
         entity.persistAndFlush();
 
@@ -39,7 +39,7 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testUserEntity() {
-        UserEntity entity = new UserEntity();
+        final UserEntity entity = new UserEntity();
         entity.username = "coverage_user_" + System.currentTimeMillis();
         entity.email = "coverage_" + System.currentTimeMillis() + "@example.com";
         entity.password = "password";
@@ -52,11 +52,11 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testPaymentEntity() {
-        AccountEntity account = new AccountEntity();
+        final AccountEntity account = new AccountEntity();
         account.name = "Payment Account " + System.currentTimeMillis();
         account.persistAndFlush();
 
-        PaymentEntity entity = new PaymentEntity();
+        final PaymentEntity entity = new PaymentEntity();
         entity.amount = BigDecimal.TEN;
         entity.date = LocalDate.now(ZoneId.systemDefault());
         entity.comment = "Test";
@@ -87,7 +87,7 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testUserGroupEntity() {
-        UserGroupEntity entity = new UserGroupEntity();
+        final UserGroupEntity entity = new UserGroupEntity();
         entity.name = "Coverage Group " + System.currentTimeMillis();
         entity.persistAndFlush();
 
@@ -99,7 +99,7 @@ class EntityCoverageTest {
         assertEquals(0, entity.getUserCount());
 
         entity.userGroupMetas = new ArrayList<>();
-        UserGroupMetaEntity meta = new UserGroupMetaEntity();
+        final UserGroupMetaEntity meta = new UserGroupMetaEntity();
         meta.user = null;
         entity.userGroupMetas.add(meta);
         assertTrue(entity.getUsers().isEmpty());
@@ -109,7 +109,7 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testPageEntity() {
-        PageEntity entity = new PageEntity();
+        final PageEntity entity = new PageEntity();
         entity.title = "Coverage Page";
         entity.content = "Content";
         entity.persistAndFlush();
@@ -119,7 +119,7 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testPostEntity() {
-        PostEntity entity = new PostEntity();
+        final PostEntity entity = new PostEntity();
         entity.title = "Coverage Post";
         entity.content = "Content";
         entity.persistAndFlush();
@@ -129,7 +129,7 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testPostCategoryEntity() {
-        PostCategoryEntity entity = new PostCategoryEntity();
+        final PostCategoryEntity entity = new PostCategoryEntity();
         entity.name = "Coverage Category";
         entity.persistAndFlush();
         verifyEqualsHashCode(entity, new PostCategoryEntity());
@@ -141,12 +141,12 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testPostCommentEntity() {
-        PostEntity post = new PostEntity();
+        final PostEntity post = new PostEntity();
         post.title = "Post for comment";
         post.content = "Content";
         post.persistAndFlush();
 
-        PostCommentEntity entity = new PostCommentEntity();
+        final PostCommentEntity entity = new PostCommentEntity();
         entity.content = "Coverage Comment";
         entity.post = post;
         entity.user = UserEntity.findById(1L);
@@ -161,7 +161,7 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testUserRankEntity() {
-        UserRankEntity entity = new UserRankEntity();
+        final UserRankEntity entity = new UserRankEntity();
         entity.name = "Coverage Rank " + System.currentTimeMillis();
         entity.persistAndFlush();
         verifyEqualsHashCode(entity, new UserRankEntity());
@@ -170,12 +170,12 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testUserAccountMetaEntity() {
-        UserEntity user = UserEntity.findById(1L);
-        AccountEntity account = new AccountEntity();
+        final UserEntity user = UserEntity.findById(1L);
+        final AccountEntity account = new AccountEntity();
         account.name = "Meta Account " + System.currentTimeMillis();
         account.persistAndFlush();
 
-        UserAccountMetaEntity entity = new UserAccountMetaEntity();
+        final UserAccountMetaEntity entity = new UserAccountMetaEntity();
         entity.user = user;
         entity.account = account;
         entity.isNegative = true;
@@ -186,12 +186,12 @@ class EntityCoverageTest {
     @Test
     @TestTransaction
     void testUserGroupMetaEntity() {
-        UserEntity user = UserEntity.findById(1L);
-        UserGroupEntity group = new UserGroupEntity();
+        final UserEntity user = UserEntity.findById(1L);
+        final UserGroupEntity group = new UserGroupEntity();
         group.name = "Meta Group " + System.currentTimeMillis();
         group.persistAndFlush();
 
-        UserGroupMetaEntity entity = new UserGroupMetaEntity();
+        final UserGroupMetaEntity entity = new UserGroupMetaEntity();
         entity.user = user;
         entity.group = group;
         entity.persistAndFlush();
@@ -199,12 +199,12 @@ class EntityCoverageTest {
     }
 
     @SuppressWarnings("EqualsNull")
-    private void verifyEqualsHashCode(BaseEntity entity, BaseEntity other) {
+    private void verifyEqualsHashCode(final BaseEntity entity, final BaseEntity other) {
         assertEquals(entity, entity);
         assertNotNull(entity);
         assertNotEquals(entity, new Object());
 
-        Long originalId = Objects.requireNonNull(entity.id);
+        final Long originalId = Objects.requireNonNull(entity.id);
         other.id = originalId;
         assertEquals(entity, other);
         assertEquals(entity.hashCode(), other.hashCode());

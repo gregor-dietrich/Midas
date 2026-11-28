@@ -32,7 +32,7 @@ class AbstractAdminEntityViewTest extends AbstractUiTestBase {
         }
 
         @Override
-        protected void configureGrid(Grid<String> grid) {
+        protected void configureGrid(final Grid<String> grid) {
         }
 
         @Override
@@ -68,18 +68,18 @@ class AbstractAdminEntityViewTest extends AbstractUiTestBase {
         }
 
         @Override
-        protected void executeDateRangeFilter(LocalDate startDate, LocalDate endDate) {
+        protected void executeDateRangeFilter(final LocalDate startDate, final LocalDate endDate) {
         }
 
         @Override
-        protected void executeUserFilter(Integer userId) {
+        protected void executeUserFilter(final Integer userId) {
         }
 
         void triggerFilterByDateRange() {
             this.filterByDateRange();
         }
 
-        void setPickers(DatePicker start, DatePicker end) {
+        void setPickers(final DatePicker start, final DatePicker end) {
             this.startDatePicker = start;
             this.endDatePicker = end;
         }
