@@ -30,10 +30,6 @@
     <java.version>25</java.version>
     <maven.compiler.release>${java.version}</maven.compiler.release>
 
-    <!-- generated sources (midas-gui's openapi-generator output) are not ours to fix; a no-op in
-    a module that generates none -->
-    <error-prone.extra.args>-XepExcludedPaths:.*/generated-sources/.*</error-prone.extra.args>
-
     <!-- TestUtil's REST Assured helpers and statusCode, which midas-api tests use as their only
     assertion; PMD counts none of them as one unless named here -->
     <pmd.extraAssertMethodNames>statusCode,testAuthorizedGetWithExistingResource,testAuthorizedGetWithExistingResourceAndJson,testAuthorizedGetWithJson,testAuthorizedGetWithNonExistentResource,testAuthorizedPatchWithJson,testAuthorizedPostWithCreation,testAuthorizedPostWithInsufficientRole,testAuthorizedPostWithSyntaxError,testAuthorizedPostWithValidationError,testAuthorizedPutWithJson,testAuthorizedSearchWithJson,testUnauthorizedAccess,testUnauthorizedDelete,testUnauthorizedPatch,testUnauthorizedPost,testUnauthorizedPut</pmd.extraAssertMethodNames>

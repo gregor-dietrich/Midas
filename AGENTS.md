@@ -173,11 +173,11 @@ since the hooks are copies a bump does not refresh. Never edit `.devkit/` or
 
 The poms keep only the project's own values, as devkit's contract
 (`.devkit/docs/contract.md`, "Parent POM") defines them: overrides of the
-parent's properties in the root pom (`error-prone.extra.args` excludes generated
-sources from Error Prone; `pmd.extraAssertMethodNames` names the test helpers
-PMD counts as assertions), `nullaway.annotated.packages` and JaCoCo's
-`<excludes>` in each module, and midas-gui's Checkstyle `<sourceDirectories>`
-and PMD `<excludeRoots>` that keep its generated sources out of those gates.
+parent's properties in the root pom (`pmd.extraAssertMethodNames` names the test
+helpers PMD counts as assertions), `nullaway.annotated.packages` and JaCoCo's
+`<excludes>` in each module, and midas-gui's `error-prone.extra.args`,
+Checkstyle `<sourceDirectories>` and PMD `<excludeRoots>` that keep its
+generated sources out of those gates.
 Never define one of the parent's `*.version` properties (pass
 `-D<name>=<version>` on the command line to try another tool version), and never
 redeclare `maven-compiler-plugin`'s `<compilerArgs>` or
