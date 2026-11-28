@@ -1,2 +1,5 @@
 # Reorder jakarta.* imports after javax.* per devkit v0.9.0
 9ec983a166adfa568882ecf21f89112ab828e5c7
+
+# Declare final the parameters and locals devkit v0.10.0's Checkstyle flags
+fb7844f2a9ae69a32436dcdeb515096bab9b8e8a
