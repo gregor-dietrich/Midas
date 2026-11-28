@@ -216,7 +216,7 @@ void testUserService() {
 @Test
 void testUserService() {
     final UserDto userDto = ServiceTestDataBuilder.createUniqueUserDto();
-    final UserDto result = userService.createUser(userDto);
+    final UserResponseDto result = userService.createUser(userDto);
     
     ServiceTestUtil.assertServiceNotNull(result);
 }
@@ -277,7 +277,7 @@ void testCreateComment() {
 @Test
 void testCreateComment() {
     final String postId = TestUtil.createTestPost();
-    final String commentJson = TestDataBuilder.createDefaultPostCommentJson(postId);
+    final String commentJson = TestDataBuilder.createDefaultPostCommentJson(Objects.requireNonNull(postId));
     TestUtil.testAuthorizedPostWithCreation("/api/v1/comments", commentJson);
 }
 ```
