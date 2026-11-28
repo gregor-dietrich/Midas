@@ -12,12 +12,10 @@
     "@vaadin/vaadin-usage-statistics": "2.1.3",
     "apexcharts": "5.14.0",
     "date-fns": "4.4.0",
-    "dompurify": "3.4.17",
     "lit": "3.3.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.2",
-    "source-map-js": "1.2.2"
+    "react-router": "8.5.2"
   },
   "devDependencies": {
     "@babel/core": "7.29.13",
@@ -54,12 +52,10 @@
       "@vaadin/vaadin-usage-statistics": "2.1.3",
       "apexcharts": "5.14.0",
       "date-fns": "4.4.0",
-      "dompurify": "3.4.17",
       "lit": "3.3.3",
       "react": "19.3.1",
       "react-dom": "19.3.1",
-      "react-router": "8.5.2",
-      "source-map-js": "1.2.2"
+      "react-router": "8.5.2"
     },
     "devDependencies": {
       "@babel/core": "7.29.13",
@@ -85,7 +81,7 @@
       "vite": "8.3.8",
       "vite-plugin-checker": "1.0.0"
     },
-    "hash": "991ef0d4d7ed65791ddd60311196a950deaaf8642edaf9da9c0e64dcb8c1bd2b"
+    "hash": "18774227b24f1692d8b7fde77b8f5dfc2e94719d2d0ee7ab80698157ddd7467f"
   },
   "type": "module",
   "overrides": {
@@ -161,11 +157,9 @@
     "@vaadin/virtual-list": "25.3.7",
     "apexcharts": "$apexcharts",
     "date-fns": "$date-fns",
-    "dompurify": "$dompurify",
     "lit": "$lit",
     "react": "$react",
     "react-dom": "$react-dom",
-    "react-router": "$react-router",
-    "source-map-js": "$source-map-js"
+    "react-router": "$react-router"
   }
 }

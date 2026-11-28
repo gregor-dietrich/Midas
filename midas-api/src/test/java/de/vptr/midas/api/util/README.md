@@ -188,7 +188,7 @@ void testCreateUser() {
 ```java
 @Test  
 void testCreateUser() {
-    String userJson = TestDataBuilder.createUniqueUserJson();
+    final String userJson = TestDataBuilder.createUniqueUserJson();
     TestUtil.testAuthorizedPostWithCreation("/api/v1/users", userJson);
 }
 ```
@@ -215,8 +215,8 @@ void testUserService() {
 ```java
 @Test
 void testUserService() {
-    UserDto userDto = ServiceTestDataBuilder.createUniqueUserDto();
-    UserDto result = userService.createUser(userDto);
+    final UserDto userDto = ServiceTestDataBuilder.createUniqueUserDto();
+    final UserDto result = userService.createUser(userDto);
     
     ServiceTestUtil.assertServiceNotNull(result);
 }
@@ -276,8 +276,8 @@ void testCreateComment() {
 ```java
 @Test
 void testCreateComment() {
-    Long postId = TestUtil.createTestPost();
-    String commentJson = TestDataBuilder.createDefaultPostCommentJson(postId);
+    final String postId = TestUtil.createTestPost();
+    final String commentJson = TestDataBuilder.createDefaultPostCommentJson(postId);
     TestUtil.testAuthorizedPostWithCreation("/api/v1/comments", commentJson);
 }
 ```
