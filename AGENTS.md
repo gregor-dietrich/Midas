@@ -293,12 +293,22 @@ commit and run `make gate` again, until a final pass succeeds.
   module) pin the Temurin 25 JRE base by digest in a single `FROM`, their first
   instruction, at the same `<version>_<build>` in all four. Each module's
   `TemurinBasePinTest` requires its two to match and to be Java 25;
-  `make check-base-images` requires all four to match. Renovate proposes a
-  version bump in one PR for all four, and a new digest under the same tag
-  (Temurin pushes its version tags again) in one PR per tag. It resolves each
-  tag on its own: while only one distribution has the new version, the pin
-  tests fail that PR; wait for the other tag, or set it by hand. The Alpine tag
-  keeps its release number (`-jre-alpine-3.24`, see `renovate.json` below).
+  `make check-base-images` requires all four to match. The files hold only
+  tab, LF and printable ASCII after an optional BOM, and start with no `#!`
+  line or parser directive. BuildKit trims other whitespace before an
+  instruction and reads directives after a `#!` first line, and a directive
+  (`syntax`, `escape`) changes how the file is read: each would let another
+  base or frontend hide from the pin tests and the check, which both refuse
+  them. One shape is left to devkit's `lint-pins` alone: a `FROM` keyword
+  split by a line continuation after the pinned one (`FR\` + `OM <image>`),
+  which BuildKit builds from and `lint-pins` refuses as a continued line.
+  Nothing re-tests that refusal, so re-check it when bumping devkit. Renovate
+  proposes a version bump in one PR for all four, and a new digest under the
+  same tag (Temurin pushes its version tags again) in one PR per tag. It
+  resolves each tag on its own: while only one distribution has the new
+  version, the pin tests fail that PR; wait for the other tag, or set it by
+  hand. The Alpine tag keeps its release number (`-jre-alpine-3.24`, see
+  `renovate.json` below).
 - **Trusted roots come from the Temurin base:** the images reject the
   compromised eMudhra intermediates only because the base's `cacerts` lacks
   `emSign ECC Root CA - G3`, `emSign ECC Root CA - C3`, `emSign Root CA - C1`
@@ -316,6 +326,18 @@ commit and run `make gate` again, until a final pass succeeds.
   workflow. A change to a `FROM` line needs a passing run: the path filter
   keeps the workflow from being a required check, and a run that never started
   shows as nothing. Where none ran, run `make check-base-images`.
+- **What the gates do not vouch for:** they vouch only for the base the
+  `FROM` line names (an accepted risk). A later instruction that changes which
+  JRE runs or which trust store it reads passes every gate: for example a
+  pinned `COPY --from=`, an `ADD <url>`, a `RUN` that installs a JRE, a
+  `cacerts` from the build context, or an `ENV JAVA_TOOL_OPTIONS`. So does a
+  `BUILDKIT_SYNTAX` or `--build-context` argument in the build scripts, which
+  swaps the frontend or the base without touching the Dockerfile (`lint-pins`
+  refuses `BUILDKIT_SYNTAX` and `additional_contexts` in the YAML files it
+  reads, Compose included). Review catches them; revisit this acceptance if a
+  build ever takes arguments or instructions its diff does not show. Which
+  Dockerfile and build context a build uses is not tied to the four checked
+  files either (#141).
 
 ## Directory Structure
 
