@@ -355,14 +355,13 @@ commit and run `make gate` again, until a final pass succeeds.
   version, so a newer Alpine arrives as an ordinary update.
 - `devkitw`, `devkit.toml`: The devkit wrapper and its pin; `.devkit` is the
   gitignored link it creates.
-- `.claude/settings.json`: enables the agent-kit plugin for Claude Code, which
-  carries the generic agent method (delegation, review, debugging, design,
-  planning) as skills and its guards as hooks; install it per machine as its
-  README describes. Its marketplace entry declares `"autoUpdate": true` so no
-  machine needs the `/plugin` auto-update toggle, which writes into the first
-  settings file declaring the marketplace and would dirty this one: to change
-  it on one machine, declare the marketplace in the gitignored
-  `.claude/settings.local.json` instead.
+- No tracked `.claude/settings.json`: the agent-kit plugin, which carries the
+  generic agent method (delegation, review, debugging, design, planning) as
+  skills and its guards as hooks, is installed once per machine at user scope,
+  as its README describes, and deliberately not declared here. A project
+  declaration makes Claude Code keep a separate project-scope install for
+  every checkout and worktree that opens a session, and those lag behind the
+  user-scope one.
 - `docker-compose.yml`: Orchestration for local production-like environments.
 - `.gitea/workflows/ci.yml`: Gitea Actions CI on pushes to `main` and on pull
   requests: `make lint-repo`, `make install` and `make test` in one job (full
