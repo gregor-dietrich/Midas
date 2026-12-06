@@ -31,8 +31,8 @@ jobs:
       # devkit's Markdown gate needs node on PATH; Vaadin's own Node.js under ~/.vaadin is not on it.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22" # the newest 22.x, at or above devkit's 22.22.2 floor
-          check-latest: true # not an older 22.x the runner has cached
+          node-version: "26" # the newest 26.x LTS, at or above devkit's 22.22.2 floor
+          check-latest: true # not an older 26.x the runner has cached
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

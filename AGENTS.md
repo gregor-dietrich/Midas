@@ -350,9 +350,10 @@ commit and run `make gate` again, until a final pass succeeds.
   (`devkit.toml`, `pom.xml` and `midas-gui/pom.xml`, one PR, which lacks the
   `devkitw` copy a release that changed it needs), and bumps of the pinned
   images (compose, Dockerfiles, the Dev Services image) and workflow actions.
-  Java stays on LTS releases. Image tags stay exact, never floating (`18-alpine`,
-  `25-jre`): its versioning rules count the Alpine version as part of the
-  version, so a newer Alpine arrives as an ordinary update.
+  Java and CI's Node.js stay on LTS releases. Image tags stay exact, never
+  floating (`18-alpine`, `25-jre`): its versioning rules count the Alpine
+  version as part of the version, so a newer Alpine arrives as an ordinary
+  update.
 - `devkitw`, `devkit.toml`: The devkit wrapper and its pin; `.devkit` is the
   gitignored link it creates.
 - No tracked `.claude/settings.json`: the agent-kit plugin, which carries the

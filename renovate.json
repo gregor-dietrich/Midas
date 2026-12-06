@@ -101,6 +101,17 @@
       ],
       "matchCurrentValue": "/-jre-[a-z]+$/",
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?_\\d+-(?<compatibility>jre-[a-z]+)$"
+    },
+    {
+      "description": "Node.js in CI stays on LTS releases: Renovate's node versioning treats a release line as stable only once it enters Active LTS",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepNames": [
+        "node"
+      ],
+      "versioning": "node",
+      "ignoreUnstable": true
     }
   ]
 }
