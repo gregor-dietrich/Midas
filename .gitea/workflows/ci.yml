@@ -122,9 +122,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dependency-check-report
-          path: |
-            target/dependency-check-report.html
-            midas-*/target/dependency-check-report.html
+          path: target/dependency-check-report.html
       - name: Save NVD data
         if: github.event_name == 'push' && steps.nvd.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

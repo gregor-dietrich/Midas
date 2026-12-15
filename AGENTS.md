@@ -115,14 +115,16 @@ The project enforces very strict quality gates:
   `post-integration-test` so it includes `*IT` coverage; surefire and failsafe
   append to the same `target/jacoco.exec`, and a report generated at `test`
   would silently omit every integration test.
-- **Security**: OWASP Dependency Check via `make audit` (fails on CVSS >= 7;
-  false positives go in the root `dependency-check-suppression.xml`, pinned to
-  the exact package version). It is deliberately not bound to a lifecycle phase,
-  so `make test` does not depend on the network, an NVD API key or a clean CVE
-  feed; CI runs it as its own `audit` job, which fails on findings, and fails as
-  well when the `NVD_API_KEY` secret is unset. It needs `NVD_API_KEY` from the
-  environment or the gitignored `.env.build` (not `.env`, which docker-compose
-  reads); without a key it fails rather than running slowly (gregor/devkit#11).
+- **Security**: OWASP Dependency Check via `make audit`: one run over both
+  modules, one report in the root `target/`. It fails on every finding, whatever
+  its CVSS score; false positives go in the root
+  `dependency-check-suppression.xml`, pinned to the exact package version. It is
+  deliberately not bound to a lifecycle phase, so `make test` does not depend on
+  the network, an NVD API key or a clean CVE feed; CI runs it as its own `audit`
+  job, which fails on findings, and fails as well when the `NVD_API_KEY` secret
+  is unset. It needs `NVD_API_KEY` from the environment or the gitignored
+  `.env.build` (not `.env`, which docker-compose reads); without a key it fails
+  rather than running slowly (gregor/devkit#11).
   License enforcement allows only the license names devkit's parent lists,
   compared exactly; a dependency declaring another spelling of an allowed
   license fails the build until the root pom appends its name

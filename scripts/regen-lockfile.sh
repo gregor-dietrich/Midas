@@ -22,4 +22,11 @@ rm -rf "$FRONTEND_DIR/node_modules" "$FRONTEND_DIR/src/main/bundles/prod.bundle"
 
 "${MVN_CMD}" -q clean compile -pl "$FRONTEND_DIR" -Pproduction -Dvaadin.ci.build=false -Drevision="${REVISION}"
 
+# Record the public registry, not this machine's mirror: on install npm swaps registry.npmjs.org
+# for the configured registry, but never a mirror's host.
+LOCKFILE="$FRONTEND_DIR/package-lock.json"
+REGISTRY=$(npm config get registry)
+sed -i.bak "s#\"resolved\": \"${REGISTRY%/}/#\"resolved\": \"https://registry.npmjs.org/#" "$LOCKFILE"
+rm "$LOCKFILE.bak"
+
 echo "Lockfile updated. Review the diff before committing."

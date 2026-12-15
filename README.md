@@ -96,7 +96,7 @@ make format          # Run format-md, then format Java sources with spotless
 make format-md       # fix what markdownlint can fix in Markdown
 make gate            # run the push gate (lint-repo, test) and record a passing clean HEAD, which pre-push then skips
 make help            # list the available targets
-make hooks           # install the git hooks (pre-commit: lint-repo; pre-push: lint-repo and test)
+make hooks           # install the git hooks (pre-commit: lint-repo; pre-push: lint-repo and test) and configure blame.ignoreRevsFile when .git-blame-ignore-revs exists
 make install         # make check, then mvn clean install -DskipTests
 make kill            # Stop this project's Quarkus/Maven JVMs and its docker compose services
 make lint            # Run lint-repo, then the quality-gate plugins and the frontend pin check
@@ -114,7 +114,7 @@ make release         # pull from origin/main, test, make tag, and buildx-push mu
 make tag             # sign and push a new release tag at the default branch tip (suggests the next version)
 make test            # Run the Maven test suite (mvn verify)
 make test-scripts     # run the Python tests of the scripts
-make untag           # delete a local and remote git tag (prompts for tag to delete)
+make untag           # delete a release tag locally and on origin (prompts for the tag)
 ```
 
 ### Building the Projects
