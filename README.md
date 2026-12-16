@@ -23,7 +23,7 @@ midas/
 
 - JDK 25: [Download
   (Adoptium)](https://adoptium.net/temurin/releases/?os=any&arch=any&version=25)
-- Python 3.11 (or later), for devkit's build scripts and the base-image check
+- Python 3.11 (or later), for devkit's build scripts and the project's own
 - Node.js 22.22.2 (or later) with npm, for `make lint`'s and `make format`'s
   Markdown gate
 - curl, tar and sha256sum or shasum: devkit downloads its pinned Maven on the
@@ -109,7 +109,7 @@ make lint-secrets    # scan git history and uncommitted changes for secrets (git
 make openapi         # regenerate the committed OpenAPI contract snapshot
 make password        # bcrypt-hash a password, read from a prompt or stdin (demo data, break-glass reset)
 make rebase          # interactive git rebase against a target (defaults to origin/main)
-make regen-lockfile  # update the frontend lockfile to package.json once npm ci rejects it
+make regen-lockfile  # recreate the frontend package.json and package-lock.json at the pinned Vaadin version
 make release         # pull from origin/main, test, make tag, and buildx-push multi-platform images
 make tag             # sign and push a new release tag at the default branch tip (suggests the next version)
 make test            # Run the Maven test suite (mvn verify)

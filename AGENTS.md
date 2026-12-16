@@ -24,8 +24,8 @@ target.
 ### Prerequisites
 
 - **JDK 25**
-- **Python 3.11+** (devkit's build scripts, and the project's base-image check
-  and its tests)
+- **Python 3.11+** (devkit's build scripts, the project's base-image check and
+  lockfile script, and their tests)
 - **Node.js 22.22.2+** with npm (devkit's Markdown gate in `make lint` and
   `make format`)
 - **curl**, **tar** and **sha256sum** or **shasum** (devkit downloads its
@@ -71,9 +71,9 @@ target.
   (`db/demo/R__demo_data.sql`) or the README's break-glass admin reset. It
   prompts, or reads the password from stdin, so it never appears on a command
   line.
-- `make regen-lockfile`: Update `midas-gui/package-lock.json` to `package.json`
-  with the pinned Node.js, once `npm ci` rejects the pair (see Frontend
-  toolchain).
+- `make regen-lockfile`: Recreate `midas-gui/package.json` and
+  `package-lock.json` at the pinned Vaadin version, once `npm ci` rejects the
+  pair (see Frontend toolchain).
 
 ## Development Conventions
 
@@ -139,18 +139,28 @@ The project enforces very strict quality gates:
   (Vaadin's default for the pinned `${vaadin.version}`) is the Node.js every
   frontend build uses: the production profile, the Quarkus build step behind
   `make install`/`make test`, and dev mode. Vaadin downloads it to `~/.vaadin`
-  and ignores any `node` on `PATH`, so `package-lock.json` comes out the same
-  on every machine. Both `vaadin.version` and `vaadin.node.version` move with a
-  devkit release.
+  and ignores any `node` on `PATH`, so every machine resolves with the same
+  npm. Both `vaadin.version` and `vaadin.node.version` move with a devkit
+  release.
 - **Frontend installs use `npm ci`** (`vaadin.ci.build`, defaulting to `true`
   in `devkit-vaadin-parent`): builds install exactly what `package-lock.json`
   records and fail when `package.json` disagrees with it, e.g. after a Vaadin
   bump or an `@NpmPackage` change. Fix that with `make regen-lockfile` and
-  commit both files. It keeps the lockfile and lets npm change only the entries
-  `package.json` no longer matches; deleting the lockfile instead re-seeds it
-  from Vaadin's bundled one and moves unrelated packages, some to older
-  versions. Dev mode's runtime dev server has no `npm ci` option and runs `npm
-  install`, which leaves an in-sync lockfile unchanged.
+  commit both files. It deletes both first: Vaadin then starts from the lockfile
+  it ships with its release, and npm resolves only what that one lacks, such as
+  `apexcharts`. A package can therefore move to an older version, the one
+  Vaadin locked; a security minimum goes in an `@NpmPackage` pin plus
+  `[frontend.min-pins]`. Dev mode's runtime dev server has no `npm ci` option
+  and runs `npm install`, which leaves an in-sync lockfile unchanged.
+- **The lockfile names only the public registry**: `make regen-lockfile`
+  downloads through the npm registries the machine configures, but sets npm's
+  `omit-lockfile-registry-resolved`, so npm records no registry's URL;
+  `scripts/normalise_lockfile.py` then writes every registry package's
+  `resolved` as its `https://registry.npmjs.org/` URL, which
+  `scripts/tests/test_normalise_lockfile.py` checks in the committed file. By
+  default, npm swaps that host for the configured global registry on install,
+  but never another one. A package that only a private registry has would get a
+  URL that does not exist; none is used today.
 
 ### Shared configuration from devkit
 
@@ -346,8 +356,8 @@ commit and run `make gate` again, until a final pass succeeds.
 - `midas-api/`: Backend service source and configuration.
 - `midas-gui/`: Frontend application source and configuration.
 - `scripts/`: Project-only shell scripts (build, dev mode, OpenAPI snapshot,
-  password, frontend lockfile, release), the Python base-image check and, in
-  `scripts/tests/`, its tests.
+  password, frontend lockfile, release), the Python base-image check and
+  lockfile normaliser and, in `scripts/tests/`, their tests.
 - `renovate.json`: the forge's weekly Renovate run proposes devkit bumps
   (`devkit.toml`, `pom.xml` and `midas-gui/pom.xml`, one PR, which lacks the
   `devkitw` copy a release that changed it needs), and bumps of the pinned

@@ -26,7 +26,7 @@ openapi: ## regenerate the committed OpenAPI contract snapshot
 password: ## bcrypt-hash a password, read from a prompt or stdin (demo data, break-glass reset)
 	@scripts/password.sh api
 
-regen-lockfile: ## update the frontend lockfile to package.json once npm ci rejects it
+regen-lockfile: ## recreate the frontend package.json and package-lock.json at the pinned Vaadin version
 	@scripts/regen-lockfile.sh
 
 release: ## pull from origin/main, test, make tag, and buildx-push multi-platform images

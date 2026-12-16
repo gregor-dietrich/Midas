@@ -1,7 +1,7 @@
 {
-  "name": "midas-gui",
-  "version": "1.0.0-SNAPSHOT",
-  "private": true,
+  "name": "no-name",
+  "license": "UNLICENSED",
+  "type": "module",
   "dependencies": {
     "@vaadin/aura": "25.3.9",
     "@vaadin/common-frontend": "0.0.25",
@@ -83,7 +83,6 @@
     },
     "hash": "ebbf19ee075cb82c8c7e8a2c5aaf407f36582dbf1e5d2cfbfb635f1ef6696647"
   },
-  "type": "module",
   "overrides": {
     "@vaadin/a11y-base": "25.3.9",
     "@vaadin/accordion": "25.3.9",
