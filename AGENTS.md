@@ -135,6 +135,14 @@ The project enforces very strict quality gates:
   manifest for the pinned `${vaadin.version}`, plus the security minimums in
   `devkit.toml`'s `[frontend.min-pins]`. Runs as part of `make lint` and `make
   install`.
+- **Minimum release age**: `midas-gui/.npmrc` sets `min-release-age=1` and
+  `min-release-age-exclude=@vaadin/*`: npm resolves no version published less
+  than a day ago, except `@vaadin/*`, which `package.json` pins to the exact
+  versions the Vaadin release sets. It bounds only what npm newly resolves: a
+  version already in the lockfile is kept whatever its age, and when only a
+  younger version satisfies a range, the install fails. Vaadin passes the same
+  two values by default but keeps a configured age, so the file holds one day
+  whichever way a Vaadin release changes its default.
 - **Frontend toolchain**: `vaadin.node.version` from `devkit-vaadin-parent`
   (Vaadin's default for the pinned `${vaadin.version}`) is the Node.js every
   frontend build uses: the production profile, the Quarkus build step behind
