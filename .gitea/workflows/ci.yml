@@ -68,11 +68,11 @@ jobs:
 
   audit:
     runs-on: ubuntu-latest
-    env:
-      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
     steps:
       # The audit is a merge gate: a missing key fails the job before checkout, with an annotation.
       - name: Require NVD_API_KEY
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: '[ -n "$NVD_API_KEY" ] || { echo "::error::NVD_API_KEY secret is not set; the dependency audit cannot run"; exit 1; }'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -116,9 +116,21 @@ jobs:
           git config --global http.https://git.vptr.de/.extraHeader \
             "Authorization: Basic $(printf 'ci:%s' "$DEVKIT_TOKEN" | base64 -w0)"
           ./devkitw path
+      # dependency-check runs pnpm audit on pnpm-lock.yaml. Vaadin fetches its own pnpm through npx, so only
+      # the audit uses this one, and it need not follow Vaadin's. Renovate does not bump it: do so by hand.
+      # It runs inside the make audit step, so it can read NVD_API_KEY. An earlier step could reach that
+      # step through $GITHUB_ENV.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26" # the newest 26.x LTS, as in the test job
+          check-latest: true # not an older 26.x the runner has cached
+      - name: Install pnpm
+        run: npm install --global --ignore-scripts pnpm@11.28.9
       - run: make audit
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
       - name: Upload dependency-check reports
-        if: ${{ !cancelled() && env.NVD_API_KEY != '' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dependency-check-report

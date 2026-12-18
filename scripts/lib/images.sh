@@ -54,7 +54,7 @@ package_modules() {
     if [[ "$FRONTEND_SELECTED" == true ]]; then
         gui_profile="-Pproduction"
         # Build the frontend from the committed lockfile (#15): Vaadin reuses a "compatible" bundle and
-        # skips npm install when package.json is unchanged, ignoring the lockfile in both checks, so a
+        # skips the pnpm install when package.json is unchanged, ignoring the lockfile in both checks, so a
         # lockfile-only bump would otherwise ship the old dependency.
         rm -rf "$FRONTEND_DIR/src/main/bundles/prod.bundle" "$FRONTEND_DIR/node_modules"
     fi

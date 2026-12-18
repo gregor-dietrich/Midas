@@ -74,7 +74,6 @@ nb-configuration.xml
 node_modules/
 midas-gui/src/main/bundles/*.bundle
 midas-gui/src/main/frontend/generated/
-midas-gui/pnpmfile.js
 midas-gui/vite.generated.ts
 midas-gui/webpack.generated.js
 midas-gui/tsconfig.json

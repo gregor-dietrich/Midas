@@ -1,7 +1,6 @@
 package de.vptr.midas.api.entity;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.annotation.Nullable;
@@ -43,25 +42,5 @@ public class UserGroupEntity extends BaseEntity {
     // Helper method to find group by name
     public static UserGroupEntity findByName(final String name) {
         return find("name", name).firstResult();
-    }
-
-    // Helper method to get users in this group
-    /** Returns all users in this group. */
-    public List<UserEntity> getUsers() {
-        if (this.userGroupMetas == null) {
-            return List.of();
-        }
-        final List<UserEntity> users = new ArrayList<>();
-        for (final UserGroupMetaEntity meta : this.userGroupMetas) {
-            if (meta.user != null) {
-                users.add(meta.user);
-            }
-        }
-        return users;
-    }
-
-    // Helper method to get user count in this group
-    public long getUserCount() {
-        return this.userGroupMetas != null ? this.userGroupMetas.size() : 0;
     }
 }

@@ -93,17 +93,6 @@ class EntityCoverageTest {
 
         assertNotNull(UserGroupEntity.findByName(entity.name));
         verifyEqualsHashCode(entity, new UserGroupEntity());
-
-        entity.userGroupMetas = null;
-        assertTrue(entity.getUsers().isEmpty());
-        assertEquals(0, entity.getUserCount());
-
-        entity.userGroupMetas = new ArrayList<>();
-        final UserGroupMetaEntity meta = new UserGroupMetaEntity();
-        meta.user = null;
-        entity.userGroupMetas.add(meta);
-        assertTrue(entity.getUsers().isEmpty());
-        assertEquals(1, entity.getUserCount());
     }
 
     @Test

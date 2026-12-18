@@ -101,7 +101,7 @@ class AccountAccessServiceTest {
 
     @Test
     @TestTransaction
-    void getIsNegativeFlagsForUser_returnsCorrectFlagsForAssociatedAccounts() {
+    void getFlagsForUser_returnsCorrectFlagsForAssociatedAccounts() {
         final UserEntity user = UserEntity.findById(1L);
         assertNotNull(user);
         final String accountPublicId = this.createAndAssociateAccount(user);
@@ -114,6 +114,8 @@ class AccountAccessServiceTest {
 
         assertNotNull(flags);
         assertEquals(Map.of(accountPublicId, true), flags);
+        assertEquals(Map.of(accountPublicId, false), this.accountAccessService
+                .getCanManageFlagsForUser(Objects.requireNonNull(user.id), List.of(accountPublicId)));
     }
 
     @Test

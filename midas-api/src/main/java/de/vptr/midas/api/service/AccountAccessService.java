@@ -545,7 +545,7 @@ public class AccountAccessService {
                 result.put(a.publicId, flagExtractor.apply(m));
             }
         }
-        return result;
+        return Map.copyOf(result);
     }
 
     /** Returns true if the user can manage (add, edit, delete) payments for this account. */

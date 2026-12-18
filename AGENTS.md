@@ -25,9 +25,11 @@ target.
 
 - **JDK 25**
 - **Python 3.11+** (devkit's build scripts, the project's base-image check and
-  lockfile script, and their tests)
+  the script tests)
 - **Node.js 22.22.2+** with npm (devkit's Markdown gate in `make lint` and
   `make format`)
+- **pnpm 10.5+**, only for `make audit` (see Security below); the frontend build
+  fetches its own
 - **curl**, **tar** and **sha256sum** or **shasum** (devkit downloads its
   pinned Maven on the first target that runs Maven, and gitleaks and markdownlint
   on the first `make lint`, which needs network access)
@@ -39,8 +41,7 @@ target.
 
 ### Common Commands
 
-- `make audit`: Run OWASP dependency-check (needs `NVD_API_KEY`, see Security
-  below).
+- `make audit`: Run OWASP dependency-check (see Security below for its needs).
 - `make install`: Run `make check`, then `mvn clean install -DskipTests` for
   both modules.
 - `make build`: Verify environment, package applications, and build Docker
@@ -71,9 +72,9 @@ target.
   (`db/demo/R__demo_data.sql`) or the README's break-glass admin reset. It
   prompts, or reads the password from stdin, so it never appears on a command
   line.
-- `make regen-lockfile`: Recreate `midas-gui/package.json` and
-  `package-lock.json` at the pinned Vaadin version, once `npm ci` rejects the
-  pair (see Frontend toolchain).
+- `make regen-lockfile`: Recreate `midas-gui/package.json`, `pnpm-lock.yaml` and
+  `pnpm-workspace.yaml` at the pinned Vaadin version, once the build's
+  frozen-lockfile install rejects them (see Frontend installs).
 
 ## Development Conventions
 
@@ -124,51 +125,71 @@ The project enforces very strict quality gates:
   job, which fails on findings, and fails as well when the `NVD_API_KEY` secret
   is unset. It needs `NVD_API_KEY` from the environment or the gitignored
   `.env.build` (not `.env`, which docker-compose reads); without a key it fails
-  rather than running slowly (gregor/devkit#11).
-  License enforcement allows only the license names devkit's parent lists,
-  compared exactly; a dependency declaring another spelling of an allowed
-  license fails the build until the root pom appends its name
+  rather than running slowly (gregor/devkit#11). It also needs pnpm 10.5 or
+  later on `PATH`: dependency-check runs `pnpm audit` on `pnpm-lock.yaml`, and
+  older releases reject this project's `pnpm-workspace.yaml`.
+  Accepted risk: CI's audit job installs no frontend package, so
+  dependency-check matches none of them against the NVD; only `pnpm audit`
+  checks them, against the npm registry's advisories (gregor/devkit#439). Reopen
+  it if a vulnerability in a frontend package is found that `pnpm audit` missed,
+  or once devkit's audit matches `pnpm-lock.yaml`'s packages.
+  License enforcement reads Maven dependencies only, not npm packages. It allows
+  only the license names devkit's parent lists, compared exactly; a dependency
+  declaring another spelling of an allowed license fails the build until the
+  root pom appends its name
   (`<includedLicenses combine.children="append">` in `license-maven-plugin`'s
   `add-third-party` execution).
-- **Frontend pins**: devkit's `check_frontend_deps.py` verifies the committed
-  `midas-gui/package.json` / `package-lock.json` against Vaadin's own version
-  manifest for the pinned `${vaadin.version}`, plus the security minimums in
-  `devkit.toml`'s `[frontend.min-pins]`. Runs as part of `make lint` and `make
-  install`.
-- **Minimum release age**: `midas-gui/.npmrc` sets `min-release-age=1` and
-  `min-release-age-exclude=@vaadin/*`: npm resolves no version published less
-  than a day ago, except `@vaadin/*`, which `package.json` pins to the exact
-  versions the Vaadin release sets. It bounds only what npm newly resolves: a
-  version already in the lockfile is kept whatever its age, and when only a
-  younger version satisfies a range, the install fails. Vaadin passes the same
-  two values by default but keeps a configured age, so the file holds one day
-  whichever way a Vaadin release changes its default.
+- **Frontend pins**: devkit's `check_frontend_deps.py` verifies the `@vaadin/*`
+  versions in the committed `midas-gui/package.json`, `pnpm-lock.yaml` and
+  `pnpm-workspace.yaml` against Vaadin's own version manifest for the pinned
+  `${vaadin.version}`, plus the security minimums in `devkit.toml`'s
+  `[frontend.min-pins]`, and fails on a `package-lock.json`. It checks no other
+  package's version. Runs as part of `make lint` and `make install`.
+- **Minimum release age**: `midas-gui/pnpm-workspace.yaml` sets
+  `minimumReleaseAge: 1440` (minutes) and excludes `@vaadin/*`
+  (`minimumReleaseAgeExclude`): pnpm installs no version published less than a
+  day ago, except `@vaadin/*`, whose versions Vaadin's `overrides` in the same
+  file and devkit's frontend pin check hold to the Vaadin release. From a
+  registry that sends no publish times, pnpm only warns and skips the check.
+  `make regen-lockfile` writes both settings, and Vaadin keeps them instead of
+  applying its own default age.
 - **Frontend toolchain**: `vaadin.node.version` from `devkit-vaadin-parent`
   (Vaadin's default for the pinned `${vaadin.version}`) is the Node.js every
   frontend build uses: the production profile, the Quarkus build step behind
-  `make install`/`make test`, and dev mode. Vaadin downloads it to `~/.vaadin`
-  and ignores any `node` on `PATH`, so every machine resolves with the same
-  npm. Both `vaadin.version` and `vaadin.node.version` move with a devkit
-  release.
-- **Frontend installs use `npm ci`** (`vaadin.ci.build`, defaulting to `true`
-  in `devkit-vaadin-parent`): builds install exactly what `package-lock.json`
-  records and fail when `package.json` disagrees with it, e.g. after a Vaadin
-  bump or an `@NpmPackage` change. Fix that with `make regen-lockfile` and
-  commit both files. It deletes both first: Vaadin then starts from the lockfile
-  it ships with its release, and npm resolves only what that one lacks, such as
-  `apexcharts`. A package can therefore move to an older version, the one
-  Vaadin locked; a security minimum goes in an `@NpmPackage` pin plus
-  `[frontend.min-pins]`. Dev mode's runtime dev server has no `npm ci` option
-  and runs `npm install`, which leaves an in-sync lockfile unchanged.
-- **The lockfile names only the public registry**: `make regen-lockfile`
-  downloads through the npm registries the machine configures, but sets npm's
-  `omit-lockfile-registry-resolved`, so npm records no registry's URL;
-  `scripts/normalise_lockfile.py` then writes every registry package's
-  `resolved` as its `https://registry.npmjs.org/` URL, which
-  `scripts/tests/test_normalise_lockfile.py` checks in the committed file. By
-  default, npm swaps that host for the configured global registry on install,
-  but never another one. A package that only a private registry has would get a
-  URL that does not exist; none is used today.
+  `make install`/`make test`, and dev mode. Vaadin downloads it to `~/.vaadin`,
+  ignores any `node` on `PATH`, and runs the exact pnpm version its release pins
+  through that Node.js's `npx`, so every machine resolves with the same pnpm. A
+  `packageManager` field in `midas-gui/package.json` would silently replace that
+  version; a script test refuses one. Both `vaadin.version` and
+  `vaadin.node.version` move with a devkit release.
+  Accepted risk: nothing here records a checksum of that pnpm, or of the one
+  CI's audit job installs. Each comes from the configured npm registry, and
+  Vaadin's is the program that enforces the lockfile's hashes and the release
+  age. Reopen it if Vaadin or devkit offers a way to verify one.
+- **Frontend installs use pnpm's frozen lockfile** (`vaadin.ci.build`, defaulting
+  to `true` in `devkit-vaadin-parent`): an install takes exactly what
+  `pnpm-lock.yaml` records and fails when `package.json` or the `overrides` in
+  `pnpm-workspace.yaml` disagree with it, e.g. after a Vaadin bump or an
+  `@NpmPackage` change. Vaadin skips the install while `package.json` is
+  unchanged: after a change to the lockfile alone, run `make clean` and delete
+  `midas-gui/src/main/bundles/*.bundle`, which it leaves. `make build` needs
+  neither. To fix a mismatch, delete the `midas-gui/.npmrc` the failed build
+  left (the script refuses to run over one, in case it is yours), run `make
+  regen-lockfile` and `make lint`, review the diff and commit all three files.
+  The script recreates them from scratch: pnpm does not read the npm lockfile
+  Vaadin ships, so it resolves every range afresh under the release age, and any
+  package can move. Its build already runs the new versions, before that review,
+  and the `@vaadin/*` packages that no override covers stay unchecked until
+  `make lint`. A security minimum goes in an `@NpmPackage` pin plus
+  `[frontend.min-pins]`. Dev mode's runtime dev server has no frozen option and
+  runs a plain `pnpm install`, which leaves an in-sync lockfile unchanged.
+  `pnpm-lock.yaml` records no registry URL, so it does not depend on the
+  registries a machine configures.
+- **Never set `cleanFrontendFiles` to `false`** in `midas-gui/pom.xml`: a
+  production build would leave the `.npmrc` Vaadin writes for pnpm in
+  `midas-gui/`, and `make tag` refuses the untracked file, so `make release`
+  would fail after the whole build. A failed build leaves that file too, and no
+  later build removes it. Delete it: until then `make gate` records no HEAD.
 
 ### Shared configuration from devkit
 
@@ -364,8 +385,8 @@ commit and run `make gate` again, until a final pass succeeds.
 - `midas-api/`: Backend service source and configuration.
 - `midas-gui/`: Frontend application source and configuration.
 - `scripts/`: Project-only shell scripts (build, dev mode, OpenAPI snapshot,
-  password, frontend lockfile, release), the Python base-image check and
-  lockfile normaliser and, in `scripts/tests/`, their tests.
+  password, frontend lockfile, release), the Python base-image check and, in
+  `scripts/tests/`, the script tests.
 - `renovate.json`: the forge's weekly Renovate run proposes devkit bumps
   (`devkit.toml`, `pom.xml` and `midas-gui/pom.xml`, one PR, which lacks the
   `devkitw` copy a release that changed it needs), and bumps of the pinned

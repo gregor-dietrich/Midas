@@ -7,7 +7,7 @@
   <parent>
     <groupId>de.vptr.devkit</groupId>
     <artifactId>devkit-vaadin-parent</artifactId>
-    <version>0.13.0</version>
+    <version>0.14.0</version>
     <relativePath>../.devkit/java/vaadin/pom.xml</relativePath>
   </parent>
 
@@ -169,14 +169,6 @@
             </configuration>
           </execution>
         </executions>
-      </plugin>
-      <plugin>
-        <groupId>com.vaadin</groupId>
-        <artifactId>vaadin-maven-plugin</artifactId>
-        <version>${vaadin.version}</version>
-        <configuration>
-          <cleanFrontendFiles>false</cleanFrontendFiles>
-        </configuration>
       </plugin>
       <!-- Generated sources are excluded from the gates (see also error-prone.extra.args
       above, spotbugs-exclude.xml, and JaCoCo's dto exclude). The generated clients are interfaces
