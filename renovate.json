@@ -3,6 +3,7 @@
   "extends": [
     "workarounds:javaLTSVersions"
   ],
+  "minimumReleaseAge": "1 day",
   "customManagers": [
     {
       "customType": "regex",
@@ -112,6 +113,14 @@
       ],
       "versioning": "node",
       "ignoreUnstable": true
+    },
+    {
+      "description": "A devkit release is proposed at once: devkit applies its own 24-hour rule to what it pins, and devkitw verifies its signed tags. Every other update waits the 1 day above (Docker Hub, github-tags and node-version supply the release timestamps it needs).",
+      "matchDepNames": [
+        "devkit",
+        "devkit-parent"
+      ],
+      "minimumReleaseAge": null
     }
   ]
 }

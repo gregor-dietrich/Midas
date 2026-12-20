@@ -394,7 +394,8 @@ commit and run `make gate` again, until a final pass succeeds.
   Java and CI's Node.js stay on LTS releases. Image tags stay exact, never
   floating (`18-alpine`, `25-jre`): its versioning rules count the Alpine
   version as part of the version, so a newer Alpine arrives as an ordinary
-  update.
+  update. Every update waits until its release is a day old, except a devkit
+  bump, which is proposed at once.
 - `devkitw`, `devkit.toml`: The devkit wrapper and its pin; `.devkit` is the
   gitignored link it creates.
 - No tracked `.claude/settings.json`: the agent-kit plugin, which carries the
