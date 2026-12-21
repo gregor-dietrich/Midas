@@ -59,16 +59,6 @@ public final class NotificationUtil {
     }
 
     /**
-     * Shows an info notification
-     * 
-     * @param message
-     *            The message to display
-     */
-    public static void showInfo(final String message) {
-        showNotification(message, NotificationVariant.LUMO_PRIMARY, SHORT_DURATION_MS);
-    }
-
-    /**
      * Shows a custom notification with specified duration
      * 
      * @param message
@@ -84,28 +74,6 @@ public final class NotificationUtil {
         notification.setText(message);
         notification.setDuration(duration);
         notification.setPosition(Notification.Position.TOP_CENTER);
-        notification.open();
-    }
-
-    /**
-     * Shows a notification with custom position
-     * 
-     * @param message
-     *            The message to display
-     * @param variant
-     *            The notification variant
-     * @param duration
-     *            Duration in milliseconds
-     * @param position
-     *            The position of the notification
-     */
-    public static void showNotification(final String message, final NotificationVariant variant, final int duration,
-            final Notification.Position position) {
-        final var notification = new Notification();
-        notification.addThemeVariants(variant);
-        notification.setText(message);
-        notification.setDuration(duration);
-        notification.setPosition(position);
         notification.open();
     }
 }

@@ -5,7 +5,7 @@ import jakarta.annotation.Nullable;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** Data transfer object for user rank. */
-// 25 permission flags require getters, setters and convenience methods (91 methods, max CC 1).
+// 25 permission flags require getters, setters and convenience methods.
 @SuppressWarnings({ "PMD.ExcessivePublicCount", "PMD.CyclomaticComplexity" })
 public class UserRankDto {
 
@@ -479,14 +479,6 @@ public class UserRankDto {
 
     public boolean canEditUserRank() {
         return Boolean.TRUE.equals(this.userRankEdit);
-    }
-
-    /** Returns whether any permission is granted. */
-    public boolean hasAnyPermission() {
-        return this.canAdminView() || this.hasAnyPagePermission() || this.hasAnyPostPermission()
-                || this.hasAnyPostCategoryPermission() || this.hasAnyPostCommentPermission()
-                || this.hasAnyUserPermission() || this.hasAnyUserGroupPermission() || this.hasAnyUserAccountPermission()
-                || this.hasAnyUserRankPermission();
     }
 
     public boolean hasAnyPagePermission() {

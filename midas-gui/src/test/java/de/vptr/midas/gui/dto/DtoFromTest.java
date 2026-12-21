@@ -111,7 +111,6 @@ class DtoFromTest {
         assertThat(dto.getName()).isEqualTo("Hardware");
         assertThat(dto.getParentPublicId()).isEqualTo("p1");
         assertThat(dto.getParent()).extracting(PostCategoryDto::getName).isEqualTo("Topics");
-        assertThat(dto.isRootCategory()).isFalse();
     }
 
     @Test
@@ -119,7 +118,6 @@ class DtoFromTest {
         final var dto = PostCategoryDto.from(new PostCategoryResponseDto().publicId("c1").name("Topics"));
 
         assertThat(dto.getParent()).isNull();
-        assertThat(dto.isRootCategory()).isTrue();
     }
 
     @Test
@@ -156,9 +154,8 @@ class DtoFromTest {
         assertThat(dto)
                 .extracting(UserDto::getPublicId, UserDto::getUsername, UserDto::getEmail, UserDto::getRankPublicId,
                         UserDto::getRankName, UserDto::isBanned, UserDto::isActivated, UserDto::getCreated,
-                        UserDto::getLastLogin, UserDto::getPostsCount, UserDto::getCommentsCount, UserDto::getLastIp)
-                .containsExactly("u1", "alice", "a@example.com", "r1", "Admin", false, true, CREATED, EDITED, 4L, 5L,
-                        null);
+                        UserDto::getLastLogin, UserDto::getPostsCount, UserDto::getCommentsCount)
+                .containsExactly("u1", "alice", "a@example.com", "r1", "Admin", false, true, CREATED, EDITED, 4L, 5L);
     }
 
     @Test

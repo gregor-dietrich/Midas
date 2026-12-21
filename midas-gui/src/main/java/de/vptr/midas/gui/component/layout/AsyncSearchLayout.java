@@ -95,24 +95,20 @@ public class AsyncSearchLayout extends HorizontalLayout {
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP",
-            justification = "Expose TextField intentionally so parent views can use it")
+            justification = "Expose TextField intentionally; only AsyncSearchLayoutTest reads it")
     public TextField getTextfield() {
         return this.textField;
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP",
-            justification = "Expose search button intentionally so parent views can use it")
+            justification = "Expose search button intentionally; only AsyncSearchLayoutTest reads it")
     public Button getSearchButton() {
         return this.searchButton;
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP",
-            justification = "Expose clear button intentionally so parent views can use it")
+            justification = "Expose clear button intentionally; only AsyncSearchLayoutTest reads it")
     public Button getClearButton() {
         return this.clearButton;
-    }
-
-    public String getValue() {
-        return this.textField.getValue();
     }
 }

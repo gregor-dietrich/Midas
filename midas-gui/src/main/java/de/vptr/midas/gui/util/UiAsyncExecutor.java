@@ -1,7 +1,6 @@
 package de.vptr.midas.gui.util;
 
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -71,47 +70,6 @@ public final class UiAsyncExecutor {
 
         final var _ = CompletableFuture.<T>supplyAsync(() -> withSession(session, tccl, backgroundTask), ASYNC_EXECUTOR)
                 .orTimeout(timeoutSeconds, TimeUnit.SECONDS)
-                .whenComplete((result, throwable) -> dispatch(ui, session, () -> {
-                    if (throwable != null) {
-                        onError.accept(throwable);
-                    } else {
-                        onSuccess.accept(result);
-                    }
-                }, throwable));
-    }
-
-    /**
-     * Executes an async stage supplier using the default timeout.
-     *
-     * @param <T>
-     *            the result type
-     * @param stageSupplier
-     *            the supplier returning a completion stage
-     * @param onSuccess
-     *            callback invoked with the result on the UI thread
-     * @param onError
-     *            callback invoked with any throwable on the UI thread
-     */
-    public static <T> void executeStage(final Supplier<? extends CompletionStage<T>> stageSupplier,
-            final Consumer<T> onSuccess, final Consumer<Throwable> onError) {
-        executeStage(stageSupplier, onSuccess, onError, DEFAULT_TIMEOUT_SECONDS);
-    }
-
-    /**
-     * Executes an async stage supplier with timeout, session propagation, and detached-safe UI dispatch.
-     */
-    @SuppressFBWarnings(value = "DLS_DEAD_LOCAL_STORE", justification = "Side effect: start async computation")
-    @SuppressWarnings("FutureReturnValueIgnored")
-    public static <T> void executeStage(final Supplier<? extends CompletionStage<T>> stageSupplier,
-            final Consumer<T> onSuccess, final Consumer<Throwable> onError, final int timeoutSeconds) {
-        final UI ui = UI.getCurrent();
-        final VaadinSession session = VaadinSession.getCurrent();
-        final ClassLoader tccl = Thread.currentThread().getContextClassLoader();
-
-        final var _ = CompletableFuture
-                .supplyAsync(() -> withSession(session, tccl, () -> stageSupplier.get().toCompletableFuture()),
-                        ASYNC_EXECUTOR)
-                .<T>thenCompose(stage -> stage).orTimeout(timeoutSeconds, TimeUnit.SECONDS)
                 .whenComplete((result, throwable) -> dispatch(ui, session, () -> {
                     if (throwable != null) {
                         onError.accept(throwable);

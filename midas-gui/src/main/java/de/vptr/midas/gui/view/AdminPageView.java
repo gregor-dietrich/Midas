@@ -6,7 +6,6 @@ import java.util.Objects;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.function.ValueProvider;
@@ -19,9 +18,7 @@ import de.vptr.midas.gui.component.button.RefreshButton;
 import de.vptr.midas.gui.component.dialog.AdminPageDialog;
 import de.vptr.midas.gui.dto.PageDto;
 import de.vptr.midas.gui.dto.PageResponseDto;
-import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.service.PageService;
-import de.vptr.midas.gui.util.NotificationUtil;
 
 /** Admin view for managing pages. */
 @Route(value = "admin/pages", layout = AdminMainLayout.class)
@@ -122,20 +119,6 @@ public class AdminPageView extends AbstractAdminEntityView<PageResponseDto> {
 
     private void openPageDialog(@Nullable final PageDto page) {
         Objects.requireNonNull(this.pageDialog).open(page);
-    }
-
-    void handleSearchError(final RuntimeException e) {
-        if (this.searchButton != null) {
-            this.searchButton.setEnabled(true);
-            this.searchButton.setText("Search Pages");
-        }
-        if (e instanceof AuthenticationException) {
-            NotificationUtil.showError("Session expired. Please log in again.");
-            final var currentUi = UI.getCurrent();
-            if (currentUi != null) {
-                currentUi.navigate(LoginView.class);
-            }
-        }
     }
 
     @Override

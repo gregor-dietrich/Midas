@@ -10,7 +10,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 /**
  * Builder utility for creating test data JSON strings
  */
-@SuppressWarnings("PMD.TooManyMethods")
 public final class TestDataBuilder {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -117,21 +116,6 @@ public final class TestDataBuilder {
      */
     public static String createUniqueAccountJson() {
         return createAccountJson("Test Account " + TestUtil.generateUniqueSuffix());
-    }
-
-    /**
-     * Creates a payment JSON for testing
-     */
-    public static String createPaymentJson(final String description, final double amount, final String currency) {
-        try {
-            final var data = new LinkedHashMap<String, Object>();
-            data.put("description", description);
-            data.put("amount", amount);
-            data.put("currency", currency);
-            return MAPPER.writeValueAsString(data);
-        } catch (final JsonProcessingException e) {
-            throw new IllegalArgumentException("Failed to serialize payment test data", e);
-        }
     }
 
     /**
@@ -375,29 +359,12 @@ public final class TestDataBuilder {
     }
 
     /**
-     * Creates a default test user rank JSON.
-     */
-    public static String createDefaultUserRankJson() {
-        return createUserRankJson("Test Rank", true, true, true, true, true, true, true, true, true, true, true, true,
-                true, true, true, true, true, true, true, true, true, true, true, true);
-    }
-
-    /**
      * Creates a unique test user rank JSON.
      */
     public static String createUniqueUserRankJson() {
         return createUserRankJson("Test Rank " + TestUtil.generateUniqueSuffix(), true, true, true, true, true, true,
                 true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
                 true);
-    }
-
-    /**
-     * Creates an updated user rank JSON for testing updates
-     */
-    public static String createUpdatedUserRankJson() {
-        return createUserRankJson("Updated Test Rank", false, false, false, false, false, false, false, false, false,
-                false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-                false);
     }
 
     /**

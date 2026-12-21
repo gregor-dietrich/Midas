@@ -32,7 +32,7 @@ class PageServiceTest {
 
     @Test
     void testGetAllPages() {
-        final var pages = this.pageService.getAllPages();
+        final var pages = this.pageService.getAllPages(0, 20);
         assertNotNull(pages);
     }
 

@@ -242,13 +242,15 @@ the file itself — never as a convenience. When changing one of these, point ou
 that `aimathtutor` needs the same change, but never edit that repository unless
 explicitly asked to.
 
-You MUST ALWAYS run ALL quality gates AND tests via `make gate` before claiming
-you are done and before every push (`make test` alone runs no repository gate).
+You MUST ALWAYS run ALL quality gates AND tests via `make lint` and `make gate`
+before claiming you are done and before every push. `make gate` runs `make
+lint-repo test`, which leaves out checks that `make lint` runs, such as the
+frontend pin check; CI runs them (gregor/devkit#494).
 Commit first, then run `make gate` on the clean tree, then push: only a
 passing run on a strictly clean tree records HEAD, and `pre-push` skips its own
 run of the same gate only for that HEAD, so a run over uncommitted edits is
 repeated by the push. If any quality gates or tests fail, fix them in a new
-commit and run `make gate` again, until a final pass succeeds.
+commit and run both again, until a final pass succeeds.
 
 ### Design Patterns & Logic
 
@@ -407,7 +409,7 @@ commit and run `make gate` again, until a final pass succeeds.
   user-scope one.
 - `docker-compose.yml`: Orchestration for local production-like environments.
 - `.gitea/workflows/ci.yml`: Gitea Actions CI on pushes to `main` and on pull
-  requests: `make lint-repo`, `make install` and `make test` in one job (full
+  requests: `make lint`, `make install` and `make test` in one job (full
   history, which `lint-secrets` needs), `make audit` in another.
   It reads two secrets: `DEVKIT_TOKEN`, a read-only deploy token on devkit that
   fetches it over HTTPS (the forge requires sign-in even for public repos), and

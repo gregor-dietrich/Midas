@@ -1,20 +1,15 @@
 package de.vptr.midas.api.entity;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import jakarta.annotation.Nullable;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /** JPA entity representing a user rank with permission flags. */
 @Entity
@@ -109,11 +104,6 @@ public class UserRankEntity extends BaseEntity {
 
     @Column(name = "user_rank_edit")
     public Boolean userRankEdit = false;
-
-    @OneToMany(mappedBy = "rank", cascade = { CascadeType.PERSIST, CascadeType.MERGE })
-    @JsonIgnore
-    @Nullable
-    public List<UserEntity> users;
 
     @Generated(event = EventType.INSERT)
     @Nullable

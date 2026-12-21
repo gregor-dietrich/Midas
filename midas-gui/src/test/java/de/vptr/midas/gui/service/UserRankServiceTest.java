@@ -138,7 +138,11 @@ class UserRankServiceTest extends AbstractSessionServiceTestBase {
         givenCurrentUserWithRank("1");
         when(this.userRankClient.getRank("1")).thenThrow(new WebApplicationException(500));
 
-        assertThat(this.userRankService.getCurrentUserRank().hasAnyPermission()).isFalse();
+        assertThat(this.userRankService.getCurrentUserRank()).extracting(UserRankDto::canAdminView,
+                UserRankDto::hasAnyPagePermission, UserRankDto::hasAnyPostPermission,
+                UserRankDto::hasAnyPostCategoryPermission, UserRankDto::hasAnyPostCommentPermission,
+                UserRankDto::hasAnyUserPermission, UserRankDto::hasAnyUserGroupPermission,
+                UserRankDto::hasAnyUserAccountPermission, UserRankDto::hasAnyUserRankPermission).containsOnly(false);
     }
 
     @Test

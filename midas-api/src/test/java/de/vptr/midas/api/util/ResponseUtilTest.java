@@ -76,20 +76,6 @@ class ResponseUtilTest {
     }
 
     @Test
-    void testUnauthorized_returns401() {
-        final Response response = ResponseUtil.unauthorized();
-
-        assertEquals(401, response.getStatus());
-    }
-
-    @Test
-    void testForbidden_returns403() {
-        final Response response = ResponseUtil.forbidden();
-
-        assertEquals(403, response.getStatus());
-    }
-
-    @Test
     void testUnprocessable_returns422WithEntity() {
         final Response response = ResponseUtil.unprocessable("validation-error");
 

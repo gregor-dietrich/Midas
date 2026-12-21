@@ -12,9 +12,6 @@ CREATE TABLE pages (
     last_edit TIMESTAMP
 );
 
--- Full-text search index for pages content
-CREATE INDEX idx_pages_content_fts ON pages USING gin(to_tsvector('english', content));
-
 -- Table: user_ranks
 CREATE TABLE user_ranks (
     id BIGSERIAL PRIMARY KEY,
@@ -95,9 +92,6 @@ CREATE TABLE posts (
     FOREIGN KEY (category_id) REFERENCES post_categories(id) ON DELETE SET NULL ON UPDATE CASCADE
 );
 
--- Full-text search index for posts content
-CREATE INDEX idx_posts_content_fts ON posts USING gin(to_tsvector('english', content));
-
 -- Table: post_comments
 CREATE TABLE post_comments (
     id BIGSERIAL PRIMARY KEY,
@@ -110,9 +104,6 @@ CREATE TABLE post_comments (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE,
     FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE ON UPDATE CASCADE
 );
-
--- Full-text search index for post_comments content
-CREATE INDEX idx_post_comments_content_fts ON post_comments USING gin(to_tsvector('english', content));
 
 -- Table: user_accounts
 CREATE TABLE user_accounts (
@@ -266,8 +257,7 @@ CREATE INDEX idx_payment_user_id ON user_payments (user_id);
 -- Performance optimization indexes
 -- --------------------------------------------------------
 
--- Indexes for payment queries (most critical for performance)
-CREATE INDEX idx_user_payments_created ON user_payments (created DESC);
+-- Index for payment queries (most critical for performance)
 CREATE INDEX idx_user_payments_date ON user_payments (date DESC);
 
 -- PostgreSQL-specific composite indexes for optimized balance calculations
@@ -278,7 +268,7 @@ CREATE INDEX idx_user_payments_target_amount ON user_payments (target_id, amount
 -- This is a PostgreSQL-specific feature that's very efficient for balance calculations
 CREATE INDEX idx_user_payments_balance_calc
 ON user_payments (target_id, source_id)
-INCLUDE (amount, created, date);
+INCLUDE (amount, date);
 
 -- Account name lookups
 CREATE INDEX idx_user_accounts_name ON user_accounts (name);
@@ -289,25 +279,24 @@ ON users (id)
 WHERE activated = true AND banned = false;
 
 -- --------------------------------------------------------
--- Full-text search indexes for commonly searched columns
+-- Trigram search indexes for commonly searched columns
 -- --------------------------------------------------------
 
 -- Trigram indexes support fast LIKE / ILIKE queries
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
--- Post search indexes (title, content, username)
+-- Post search indexes
 CREATE INDEX idx_post_title_trgm ON posts USING gin (LOWER(title) gin_trgm_ops);
 CREATE INDEX idx_post_content_trgm ON posts USING gin (LOWER(content) gin_trgm_ops);
 
--- Post comment search indexes
+-- Post comment search index
 CREATE INDEX idx_post_comment_content_trgm ON post_comments USING gin (LOWER(content) gin_trgm_ops);
 
 -- Post category search index
 CREATE INDEX idx_post_category_name_trgm ON post_categories USING gin (LOWER(name) gin_trgm_ops);
 
--- User search indexes
+-- User search index
 CREATE INDEX idx_user_username_trgm ON users USING gin (LOWER(username) gin_trgm_ops);
-CREATE INDEX idx_user_email_trgm ON users USING gin (LOWER(email) gin_trgm_ops);
 
 -- User group search index
 CREATE INDEX idx_user_group_name_trgm ON user_groups USING gin (LOWER(name) gin_trgm_ops);
@@ -318,7 +307,7 @@ CREATE INDEX idx_user_rank_name_trgm ON user_ranks USING gin (LOWER(name) gin_tr
 -- Account search index
 CREATE INDEX idx_account_name_trgm ON user_accounts USING gin (LOWER(name) gin_trgm_ops);
 
--- Payment search indexes (comment, account names joined)
+-- Payment search index
 CREATE INDEX idx_payment_comment_trgm ON user_payments USING gin (LOWER(comment) gin_trgm_ops);
 
 -- Page search indexes

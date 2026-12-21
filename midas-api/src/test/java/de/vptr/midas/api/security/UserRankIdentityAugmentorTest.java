@@ -157,7 +157,7 @@ public class UserRankIdentityAugmentorTest {
 
     @Test
     void testAugmentIdentity_returnsOriginalIdentity_whenUserNotFound() {
-        final var identity = this.userIdentityProvider.authenticateUser("admin", "admin");
+        final var identity = this.userIdentityProvider.authenticateUser("admin", "admin".toCharArray(), "unknown");
         // "ghost-user-does-not-exist" has no DB record → augmentIdentity returns original identity unchanged
         final var result = this.userRankIdentityAugmentor.augmentIdentity(identity, "ghost-user-does-not-exist");
         assertNotNull(result);
@@ -202,7 +202,8 @@ public class UserRankIdentityAugmentorTest {
     }
 
     private SecurityIdentity getAugmentedIdentity(final String username, final String password) {
-        final var identity = this.userIdentityProvider.authenticateUser(username, password);
+        final var identity = this.userIdentityProvider.authenticateUser(username,
+                password != null ? password.toCharArray() : null, "unknown");
         return this.userRankIdentityAugmentor.augmentIdentity(identity, username);
     }
 }

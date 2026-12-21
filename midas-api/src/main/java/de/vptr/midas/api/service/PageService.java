@@ -21,11 +21,6 @@ public class PageService {
     @Inject
     HtmlSanitizerService htmlSanitizer;
 
-    /** Returns all pages with default pagination. */
-    public List<PageResponseDto> getAllPages() {
-        return this.getAllPages(0, 20);
-    }
-
     /** Returns all pages with the given pagination. */
     public List<PageResponseDto> getAllPages(final int page, final int size) {
         return PageEntity.findAll().page(page, size).list().stream()

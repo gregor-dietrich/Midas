@@ -3,7 +3,6 @@ package de.vptr.midas.api.entity;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 
 import jakarta.annotation.Nullable;
 import jakarta.persistence.Column;
@@ -70,27 +69,6 @@ public class PaymentEntity extends BaseEntity {
     /** Returns true when payment is linked to at least one account. */
     public boolean hasLinkedAccount() {
         return this.targetAccount != null || this.sourceAccount != null;
-    }
-
-    // Helper methods for queries
-    public static List<PaymentEntity> findByUserId(final Long userId) {
-        return find("user.id", userId).list();
-    }
-
-    public static List<PaymentEntity> findBySourceAccountId(final Long sourceId) {
-        return find("sourceAccount.id", sourceId).list();
-    }
-
-    public static List<PaymentEntity> findByTargetAccountId(final Long targetId) {
-        return find("targetAccount.id", targetId).list();
-    }
-
-    public static List<PaymentEntity> findByDateRange(final LocalDate startDate, final LocalDate endDate) {
-        return find("date BETWEEN ?1 AND ?2 ORDER BY date DESC", startDate, endDate).list();
-    }
-
-    public static List<PaymentEntity> findRecentPayments(final int limit) {
-        return find("ORDER BY date DESC").page(0, limit).list();
     }
 
     // Helper method to calculate total amount for a user

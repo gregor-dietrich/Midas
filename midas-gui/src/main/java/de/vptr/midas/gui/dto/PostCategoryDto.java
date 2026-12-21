@@ -1,7 +1,5 @@
 package de.vptr.midas.gui.dto;
 
-import java.util.List;
-
 import jakarta.annotation.Nullable;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -28,10 +26,6 @@ public class PostCategoryDto {
     @JsonProperty("parent")
     @Nullable
     private PostCategoryDto parent;
-
-    @JsonProperty("children")
-    @Nullable
-    private List<PostCategoryDto> children;
 
     public PostCategoryDto() {
         // Default constructor for Jackson
@@ -89,19 +83,6 @@ public class PostCategoryDto {
     public void setParent(@Nullable final PostCategoryDto parent) {
         this.parent = parent;
         this.parentPublicId = parent != null ? parent.getPublicId() : null;
-    }
-
-    @Nullable
-    public List<PostCategoryDto> getChildren() {
-        return this.children;
-    }
-
-    public void setChildren(@Nullable final List<PostCategoryDto> children) {
-        this.children = children;
-    }
-
-    public boolean isRootCategory() {
-        return this.parent == null;
     }
 
     /** Creates the editable form of a category the backend returned, with a minimal parent when it has one. */

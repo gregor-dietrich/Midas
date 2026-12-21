@@ -32,11 +32,6 @@ public class PostService {
     @Inject
     AuthService authService;
 
-    /** Returns the all posts. */
-    public List<PostResponseDto> getAllPosts() {
-        return this.getAllPosts(null, null);
-    }
-
     /** Returns the all posts paginated. */
     public List<PostResponseDto> getAllPosts(@Nullable final Integer page, @Nullable final Integer size) {
         LOG.debugf("Fetching all posts page %s size %s", LogSanitizer.sanitize(page), LogSanitizer.sanitize(size));
@@ -44,11 +39,6 @@ public class PostService {
         final Integer safeSize = PaginationParamUtil.sanitizeSize(size);
         return ServiceHelper.execute(() -> this.postClient.getAllPosts(safePage, safeSize), this.authService, LOG,
                 "fetching posts");
-    }
-
-    /** Returns the published posts. */
-    public List<PostResponseDto> getPublishedPosts() {
-        return this.getPublishedPosts(null, null);
     }
 
     /** Returns the published posts paginated. */

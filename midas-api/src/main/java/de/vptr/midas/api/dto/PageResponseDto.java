@@ -19,9 +19,6 @@ public class PageResponseDto {
     @Nullable
     public LocalDateTime lastEdit;
 
-    public PageResponseDto() {
-    }
-
     /** Creates a new instance. */
     public PageResponseDto(final PageEntity entity) {
         this.publicId = entity.publicId;

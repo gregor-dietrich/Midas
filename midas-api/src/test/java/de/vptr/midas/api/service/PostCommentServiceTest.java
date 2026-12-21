@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Objects;
 
 import jakarta.inject.Inject;
@@ -41,9 +42,6 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
 
     @Inject
     PostService postService;
-
-    @Inject
-    PostCategoryService postCategoryService;
 
     private UserEntity testUser;
     private PostEntity testPost;
@@ -195,7 +193,7 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
         final var comment2 = ServiceTestDataBuilder.createUniquePostCommentDto("Second comment", postPublicId);
         this.postCommentService.createComment(comment2, username);
 
-        final var postComments = this.postCommentService.findByPostPublicId(postPublicId);
+        final var postComments = this.postCommentService.findByPostPublicId(postPublicId, 0, 20);
 
         assertNotNull(postComments);
         assertTrue(postComments.size() >= 2);
@@ -218,7 +216,7 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
                 ServiceTestDataBuilder.createUniquePostCommentDto("User comment 2", this.testPost.publicId);
         this.postCommentService.createComment(comment2, username2);
 
-        final var userComments = this.postCommentService.findByUserPublicId(userPublicId);
+        final var userComments = this.postCommentService.findByUserPublicId(userPublicId, 0, 20);
         assertNotNull(userComments);
         assertTrue(userComments.size() >= 2);
 
@@ -292,27 +290,32 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
     @Test
     @TestTransaction
     void testCreateCommentOnUnpublishedPost() {
+        final var postDto = ServiceTestDataBuilder.createUniquePostDto(this.testCategory.publicId);
+        postDto.published = false;
+        postDto.commentable = true;
         final var unpublishedPost =
-                this.postService.createPost(ServiceTestDataBuilder.createUniquePostDto(this.testCategory.publicId),
-                        Objects.requireNonNull(this.testUser.username));
+                this.postService.createPost(postDto, Objects.requireNonNull(this.testUser.username));
 
         final var commentDto = ServiceTestDataBuilder.createUniquePostCommentDto("Comment", unpublishedPost.publicId);
-        assertThrows(WebApplicationException.class, () -> this.postCommentService.createComment(commentDto,
-                Objects.requireNonNull(this.testUser.username)));
+        final var exception = assertThrows(WebApplicationException.class, () -> this.postCommentService
+                .createComment(commentDto, Objects.requireNonNull(this.testUser.username)));
+        assertEquals("Cannot add comment to an unpublished post.", exception.getMessage());
     }
 
     @Test
     @TestTransaction
     void testCreateCommentOnNonCommentablePost() {
+        final var postDto = ServiceTestDataBuilder.createUniquePostDto(this.testCategory.publicId);
+        postDto.published = true;
+        postDto.commentable = false;
         final var nonCommentablePost =
-                this.postService.createPost(ServiceTestDataBuilder.createUniquePostDto(this.testCategory.publicId),
-                        Objects.requireNonNull(this.testUser.username));
-        nonCommentablePost.commentable = false;
+                this.postService.createPost(postDto, Objects.requireNonNull(this.testUser.username));
 
         final var commentDto =
                 ServiceTestDataBuilder.createUniquePostCommentDto("Comment", nonCommentablePost.publicId);
-        assertThrows(WebApplicationException.class, () -> this.postCommentService.createComment(commentDto,
-                Objects.requireNonNull(this.testUser.username)));
+        final var exception = assertThrows(WebApplicationException.class, () -> this.postCommentService
+                .createComment(commentDto, Objects.requireNonNull(this.testUser.username)));
+        assertEquals("Comments are not allowed on this post.", exception.getMessage());
     }
 
     @Test
@@ -341,11 +344,13 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
     @TestTransaction
     void testFindByDateRangeWithValidDates() {
         final var comment = ServiceTestDataBuilder.createUniquePostCommentDto("Date test", this.testPost.publicId);
-        this.postCommentService.createComment(comment, Objects.requireNonNull(this.testUser.username));
+        final var createdComment =
+                this.postCommentService.createComment(comment, Objects.requireNonNull(this.testUser.username));
+        final String commentPublicId = Objects.requireNonNull(createdComment.publicId);
 
-        final var results =
-                this.postCommentService.findByDateRange(LocalDate.of(2024, 1, 1), LocalDate.of(2025, 12, 31));
-        assertNotNull(results);
+        final LocalDate today = LocalDate.now(ZoneId.systemDefault());
+        final var results = this.postCommentService.findByDateRange(today.minusDays(1), today.plusDays(1));
+        assertTrue(results.stream().anyMatch(result -> commentPublicId.equals(result.publicId)));
     }
 
     @Test

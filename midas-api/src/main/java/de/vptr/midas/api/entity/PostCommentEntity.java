@@ -1,7 +1,6 @@
 package de.vptr.midas.api.entity;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import jakarta.annotation.Nullable;
 import jakarta.persistence.Column;
@@ -43,19 +42,4 @@ public class PostCommentEntity extends BaseEntity {
     @Column(name = "last_edit")
     @Nullable
     public LocalDateTime lastEdit;
-
-    // Helper method to find comments by post
-    public static List<PostCommentEntity> findByPostId(final Long postId) {
-        return find("post.id", postId).list();
-    }
-
-    // Helper method to find comments by user
-    public static List<PostCommentEntity> findByUserId(final Long userId) {
-        return find("user.id", userId).list();
-    }
-
-    // Helper method to find recent comments
-    public static List<PostCommentEntity> findRecentComments(final int limit) {
-        return find("ORDER BY created DESC").page(0, limit).list();
-    }
 }

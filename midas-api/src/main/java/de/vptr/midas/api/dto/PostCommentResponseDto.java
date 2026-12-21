@@ -25,9 +25,6 @@ public class PostCommentResponseDto {
     @Nullable
     public LocalDateTime lastEdit;
 
-    public PostCommentResponseDto() {
-    }
-
     /** Creates a new instance. */
     public PostCommentResponseDto(final PostCommentEntity entity) {
         this.publicId = entity.publicId;

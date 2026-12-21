@@ -67,7 +67,6 @@ class PostCategoryServiceHttpContractTest extends AbstractHttpContractTest {
 
     static Stream<Arguments> categoryLookups() {
         return Stream.of(categoryLookup("/categories/root", Map.of(), s -> s.getRootCategories()),
-                categoryLookup("/categories/parent/" + PARENT_ID, Map.of(), s -> s.getCategoriesByParent(PARENT_ID)),
                 categoryLookup("/categories/search", Map.of("query", "hard"), s -> s.searchCategories("hard")),
                 categoryLookup("/categories", Map.of("page", "0", "size", "100"), s -> s.getAllCategories()));
     }

@@ -35,9 +35,6 @@ public class PaymentResponseDto {
     @Nullable
     public LocalDateTime lastEdit;
 
-    public PaymentResponseDto() {
-    }
-
     /** Creates a new instance. */
     public PaymentResponseDto(final PaymentEntity entity) {
         this.publicId = entity.publicId;

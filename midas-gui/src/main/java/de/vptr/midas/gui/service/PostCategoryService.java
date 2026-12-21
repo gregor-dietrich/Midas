@@ -51,13 +51,6 @@ public class PostCategoryService {
                 "fetching category " + id);
     }
 
-    /** Returns the categories by parent. */
-    public List<PostCategoryResponseDto> getCategoriesByParent(final String parentId) {
-        LOG.debugf("Fetching categories for parent: %s", LogSanitizer.sanitize(parentId));
-        return ServiceHelper.execute(() -> this.categoryClient.getCategoriesByParent(parentId), this.authService, LOG,
-                "fetching categories for parent " + parentId);
-    }
-
     /** Creates a new category. */
     public PostCategoryDto createCategory(final PostCategoryDto category) {
         LOG.debugf("Creating new category: %s", LogSanitizer.sanitize(category.getName()));

@@ -8,7 +8,6 @@ import java.util.Optional;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ValidationException;
@@ -28,16 +27,10 @@ import de.vptr.midas.api.util.SearchQueryUtil;
 public class PostCommentService {
 
     @Inject
-    UserService userService;
-
-    @Inject
     AdminAccessService adminAccessService;
 
     @Inject
     HtmlSanitizerService htmlSanitizer;
-
-    @Inject
-    Event<String> commentEvent;
 
     /** Returns all comments with default pagination. */
     public List<PostCommentResponseDto> getAllComments() {
@@ -59,22 +52,12 @@ public class PostCommentService {
                 publicId).<PostCommentEntity>firstResultOptional().map(PostCommentResponseDto::new);
     }
 
-    /** Returns all comments for the given post with default pagination. */
-    public List<PostCommentResponseDto> findByPostPublicId(final String postPublicId) {
-        return this.findByPostPublicId(postPublicId, 0, 20);
-    }
-
     /** Returns all comments for the given post with pagination. */
     public List<PostCommentResponseDto> findByPostPublicId(final String postPublicId, final int page, final int size) {
         final List<PostCommentEntity> comments = PostCommentEntity.find(
                 "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE c.post.publicId = ?1",
                 postPublicId).page(page, size).list();
         return comments.stream().map(PostCommentResponseDto::new).toList();
-    }
-
-    /** Returns all comments by the given user with default pagination. */
-    public List<PostCommentResponseDto> findByUserPublicId(final String userPublicId) {
-        return this.findByUserPublicId(userPublicId, 0, 20);
     }
 
     /** Returns all comments by the given user with pagination. */
@@ -115,7 +98,6 @@ public class PostCommentService {
                 .orElseThrow(() -> new WebApplicationException("User with username '" + currentUsername + "' not found",
                         Response.Status.NOT_FOUND));
         comment.persistAndFlush();
-        this.commentEvent.fire("comment-created:" + comment.post.publicId);
         return new PostCommentResponseDto(comment);
     }
 

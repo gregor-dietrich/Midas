@@ -22,11 +22,8 @@ public class UserRankResponseDto extends BaseUserRankDto {
     @Nullable
     public LocalDateTime lastEdit;
 
-    public UserRankResponseDto() {
-    }
-
     /**
-     * Creates a new instance with pre-computed user count (avoids lazy-loading collections).
+     * Creates a new instance with pre-computed user count.
      */
     public UserRankResponseDto(@Nullable final UserRankEntity entity, final long usersCount) {
         if (entity != null) {

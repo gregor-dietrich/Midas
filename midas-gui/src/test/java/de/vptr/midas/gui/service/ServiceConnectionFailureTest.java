@@ -113,8 +113,8 @@ class ServiceConnectionFailureTest {
             when(t.pageClient.getPage("1")).thenThrow(t.refused);
             t.pageService.getPageById("1");
         }), call("payments", t -> {
-            when(t.paymentClient.getPayment("1")).thenThrow(t.refused);
-            t.paymentService.getPaymentById("1");
+            when(t.paymentClient.getPaymentsByUser("1")).thenThrow(t.refused);
+            t.paymentService.getPaymentsByUser("1");
         }), call("posts", t -> {
             when(t.postClient.getPost("1")).thenThrow(t.refused);
             t.postService.getPostById("1");
@@ -122,8 +122,8 @@ class ServiceConnectionFailureTest {
             when(t.categoryClient.getRootCategories()).thenThrow(t.refused);
             t.categoryService.getRootCategories();
         }), call("comments", t -> {
-            when(t.commentClient.getComment("1")).thenThrow(t.refused);
-            t.commentService.getCommentById("1");
+            when(t.commentClient.searchComments("1")).thenThrow(t.refused);
+            t.commentService.searchComments("1");
         }), call("users", t -> {
             when(t.userClient.getCurrentUser()).thenThrow(t.refused);
             t.userService.getCurrentUser();

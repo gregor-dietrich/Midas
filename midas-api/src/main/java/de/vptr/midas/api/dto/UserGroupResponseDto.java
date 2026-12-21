@@ -19,11 +19,8 @@ public class UserGroupResponseDto {
     @Nullable
     public LocalDateTime lastEdit;
 
-    public UserGroupResponseDto() {
-    }
-
     /**
-     * Creates a new instance with pre-computed user count (avoids lazy-loading collections).
+     * Creates a new instance with pre-computed user count.
      */
     public UserGroupResponseDto(final UserGroupEntity entity, final long userCount) {
         this.publicId = entity.publicId;

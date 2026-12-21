@@ -84,9 +84,9 @@
   <!-- ========================= 3. PROJECT-SPECIFIC ========================== -->
   <!--
     DLS_DEAD_LOCAL_STORE:
-    SpotBugs flags the `ids` locals used as JPA query parameters. The list IS consumed
-    by the following createQuery().setParameter() call; SpotBugs cannot trace the value
-    through the JPA binding.
+    SpotBugs flags locals that are in fact read: the id lists bound as JPA query
+    parameters (it cannot trace the value through the binding), and the two accounts
+    that PaymentService assigns to a payment's fields.
   -->
   <Match>
     <Bug pattern="DLS_DEAD_LOCAL_STORE" />
@@ -111,10 +111,6 @@
   <Match>
     <Bug pattern="DLS_DEAD_LOCAL_STORE" />
     <Class name="de.vptr.midas.api.service.UserRankService" />
-  </Match>
-  <Match>
-    <Bug pattern="DLS_DEAD_LOCAL_STORE" />
-    <Class name="de.vptr.midas.api.service.UserService" />
   </Match>
 
 </FindBugsFilter>

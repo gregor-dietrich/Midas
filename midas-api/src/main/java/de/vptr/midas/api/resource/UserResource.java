@@ -50,11 +50,6 @@ public class UserResource {
     @Inject
     UserService userService;
 
-    @SuppressWarnings("UnnecessaryAssignment")
-    void setUserServiceForTest(final UserService userService) {
-        this.userService = userService;
-    }
-
     @Context
     @Nullable
     SecurityContext securityContext;

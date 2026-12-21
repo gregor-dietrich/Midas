@@ -17,7 +17,6 @@ import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.view.BackendErrorView;
 import de.vptr.midas.gui.view.LoginView;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 /** Handler for error events. */
 public final class MidasErrorHandler {
@@ -28,18 +27,8 @@ public final class MidasErrorHandler {
     }
 
     /**
-     * Centralized async error handler. Unwraps CompletionException, then dispatches to auth/service/generic handling on
-     * the UI thread.
-     */
-    @SuppressFBWarnings(value = "DLS_DEAD_LOCAL_STORE", justification = "Side effect: dispatch error on UI thread")
-    public static void handle(final Throwable throwable, final UI ui) {
-        final Throwable cause = unwrapAsyncThrowable(throwable);
-
-        final var _ = ui.access(() -> dispatch(cause, ui));
-    }
-
-    /**
-     * Overload for use inside an existing ui.access() block — skips wrapping.
+     * Centralized async error handler, for use inside an existing ui.access() block. Unwraps CompletionException, then
+     * dispatches to auth/service/generic handling.
      */
     public static void handleInUiContext(final Throwable throwable) {
         final Throwable cause = unwrapAsyncThrowable(throwable);

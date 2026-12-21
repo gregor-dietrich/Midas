@@ -76,13 +76,6 @@ public class PageService {
                 "Page not found");
     }
 
-    /** Handles the search content operation. */
-    public List<PageResponseDto> searchContent(final String searchTerm) {
-        LOG.debugf("Searching page content: %s", LogSanitizer.sanitize(searchTerm));
-        return ServiceHelper.execute(() -> this.pageClient.searchPages(searchTerm), this.authService, LOG,
-                "searching page content");
-    }
-
     /** Handles the search pages operation. */
     public List<PageResponseDto> searchPages(final String query) {
         LOG.debugf("Searching pages with query: %s", LogSanitizer.sanitize(query));

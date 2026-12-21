@@ -226,30 +226,6 @@ class UserServiceTest {
     @Test
     @TestTransaction
     @SuppressWarnings("NullAway")
-    void testFindActiveUsers() {
-        // Create active and inactive users
-        final var activeUser = createUniqueUserDto("activeUser", "active");
-        activeUser.activated = true;
-        activeUser.banned = false;
-        this.userService.createUser(activeUser);
-
-        final var bannedUser = createUniqueUserDto("bannedUser", "banned");
-        bannedUser.activated = true;
-        bannedUser.banned = true;
-        this.userService.createUser(bannedUser);
-
-        // Flush using Panache to ensure users are persisted and visible to queries
-        UserEntity.getEntityManager().flush();
-
-        final var activeUsers = this.userService.findActiveUsers();
-        assertNotNull(activeUsers);
-        assertTrue(activeUsers.stream().anyMatch(u -> activeUser.username.equals(u.username)));
-        assertFalse(activeUsers.stream().anyMatch(u -> bannedUser.username.equals(u.username)));
-    }
-
-    @Test
-    @TestTransaction
-    @SuppressWarnings("NullAway")
     void testCreateUserWithExistingEmail() {
         // First create a user
         final var firstUser = createUniqueUserDto("duplicateEmail", "first");

@@ -25,18 +25,4 @@ public class PostDto {
 
     @Nullable
     public Boolean commentable;
-
-    public PostDto() {
-    }
-
-    /** Creates a new instance. */
-    public PostDto(@Nullable final String title, @Nullable final String content,
-            @Nullable final String categoryPublicId, @Nullable final Boolean published,
-            @Nullable final Boolean commentable) {
-        this.title = title;
-        this.content = content;
-        this.categoryPublicId = categoryPublicId;
-        this.published = published;
-        this.commentable = commentable;
-    }
 }

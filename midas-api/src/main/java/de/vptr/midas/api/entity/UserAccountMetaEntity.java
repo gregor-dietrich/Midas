@@ -54,11 +54,6 @@ public class UserAccountMetaEntity extends BaseEntity {
         return count("user.id = ?1 AND account.id = ?2", userId, accountId) > 0;
     }
 
-    // Helper method to find all accounts for a user
-    public static List<UserAccountMetaEntity> findByUserId(final Long userId) {
-        return find("user.id", userId).list();
-    }
-
     // Helper method to find all users for an account
     public static List<UserAccountMetaEntity> findByAccountId(final Long accountId) {
         return find("account.id", accountId).list();

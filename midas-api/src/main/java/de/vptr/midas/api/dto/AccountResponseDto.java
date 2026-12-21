@@ -30,9 +30,6 @@ public class AccountResponseDto {
     @Nullable
     public LocalDateTime lastEdit;
 
-    public AccountResponseDto() {
-    }
-
     /**
      * Creates a new instance with pre-computed user data (avoids lazy-loading collections).
      */
@@ -45,12 +42,5 @@ public class AccountResponseDto {
         this.balance = null;
         this.created = entity.created;
         this.lastEdit = entity.lastEdit;
-    }
-
-    /** Creates a new instance with pre-computed user data and balance. */
-    public AccountResponseDto(final AccountEntity entity, final int userCount,
-            @Nullable final List<String> associatedUserPublicIds, @Nullable final BigDecimal balance) {
-        this(entity, userCount, associatedUserPublicIds);
-        this.balance = balance;
     }
 }

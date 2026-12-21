@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Objects;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -33,20 +34,10 @@ import de.vptr.midas.gui.view.LoginView;
 class MidasErrorHandlerTest extends AbstractUiTestBase {
 
     @Test
-    void handle_shouldNavigateToLogin_whenAuthenticationException() {
-        final var ex = new AuthenticationException("Session expired");
-
-        MidasErrorHandler.handle(ex, this.ui);
-
-        verify(this.ui).navigate(LoginView.class);
-        this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."));
-    }
-
-    @Test
-    void handle_shouldShowError_whenServiceException() {
+    void handleInUiContext_shouldShowError_whenServiceException() {
         final var ex = new ServiceException("Something went wrong");
 
-        MidasErrorHandler.handle(ex, this.ui);
+        MidasErrorHandler.handleInUiContext(ex);
 
         this.notificationMock.verify(() -> NotificationUtil.showError("Operation failed. Please try again."));
         verify(this.ui, never()).navigate(LoginView.class);
@@ -54,52 +45,42 @@ class MidasErrorHandlerTest extends AbstractUiTestBase {
     }
 
     @Test
-    void handle_shouldNavigateToBackendError_whenServiceExceptionWithConnectionFailure() {
+    void handleInUiContext_shouldNavigateToBackendError_whenServiceExceptionWithConnectionFailure() {
         final var ex = new ServiceException("Backend connection failed", new ProcessingException("Connection refused"));
 
-        MidasErrorHandler.handle(ex, this.ui);
+        MidasErrorHandler.handleInUiContext(ex);
 
         verify(this.ui).navigate(BackendErrorView.class);
         this.notificationMock.verify(() -> NotificationUtil.showError(any()), never());
     }
 
     @Test
-    void handle_shouldShowGenericError_whenUnexpectedException() {
+    void handleInUiContext_shouldShowGenericError_whenUnexpectedException() {
         final var ex = new RuntimeException("unexpected");
 
-        MidasErrorHandler.handle(ex, this.ui);
+        MidasErrorHandler.handleInUiContext(ex);
 
         this.notificationMock.verify(() -> NotificationUtil.showError("An unexpected error occurred"));
         verify(this.ui, never()).navigate(LoginView.class);
     }
 
     @Test
-    void handle_shouldShowTimeoutMessage_whenTimeoutException() {
+    void handleInUiContext_shouldShowTimeoutMessage_whenTimeoutException() {
         final var ex = new TimeoutException("slow");
 
-        MidasErrorHandler.handle(ex, this.ui);
+        MidasErrorHandler.handleInUiContext(ex);
 
         this.notificationMock.verify(() -> NotificationUtil.showError("Operation timed out. Please try again."));
         verify(this.ui, never()).navigate(LoginView.class);
     }
 
     @Test
-    void handle_shouldUnwrapCompletionException() {
-        final var cause = new AuthenticationException("expired");
-        final var wrapped = new CompletionException(cause);
-
-        MidasErrorHandler.handle(wrapped, this.ui);
-
-        verify(this.ui).navigate(LoginView.class);
-    }
-
-    @Test
-    void handle_shouldUnwrapNestedCompletionException() {
+    void handleInUiContext_shouldUnwrapNestedCompletionException() {
         final var cause = new ServiceException("deep error");
         final var inner = new CompletionException(cause);
         final var outer = new CompletionException(inner);
 
-        MidasErrorHandler.handle(outer, this.ui);
+        MidasErrorHandler.handleInUiContext(outer);
 
         this.notificationMock.verify(() -> NotificationUtil.showError("Operation failed. Please try again."));
     }
@@ -112,24 +93,6 @@ class MidasErrorHandlerTest extends AbstractUiTestBase {
 
         verify(this.ui).navigate(LoginView.class);
         this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."));
-    }
-
-    @Test
-    void handleInUiContext_shouldShowError_whenServiceException() {
-        final var ex = new ServiceException("fail");
-
-        MidasErrorHandler.handleInUiContext(ex);
-
-        this.notificationMock.verify(() -> NotificationUtil.showError("Operation failed. Please try again."));
-    }
-
-    @Test
-    void handleInUiContext_shouldShowGenericError_whenUnexpectedException() {
-        final var ex = new NullPointerException("oops");
-
-        MidasErrorHandler.handleInUiContext(ex);
-
-        this.notificationMock.verify(() -> NotificationUtil.showError("An unexpected error occurred"));
     }
 
     @Test
@@ -201,5 +164,13 @@ class MidasErrorHandlerTest extends AbstractUiTestBase {
                 "Saving user failed. Please try again.");
 
         this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."));
+    }
+
+    @Test
+    void unwrapAsyncThrowable_shouldUnwrapNestedAsyncWrappers() {
+        final var cause = new AuthenticationException("Session expired");
+        final var wrapped = new CompletionException(new ExecutionException(cause));
+
+        assertThat(MidasErrorHandler.unwrapAsyncThrowable(wrapped)).isSameAs(cause);
     }
 }

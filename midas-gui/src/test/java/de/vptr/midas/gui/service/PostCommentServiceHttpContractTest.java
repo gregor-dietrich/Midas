@@ -104,24 +104,6 @@ class PostCommentServiceHttpContractTest extends AbstractHttpContractTest {
     }
 
     @Test
-    void getCommentById_returnsComment_on200() {
-        StubBackend.stub("GET", COMMENT_PATH, 200, COMMENT_JSON);
-
-        final var comment = this.commentService.getCommentById(COMMENT_ID);
-
-        assertThat(comment.getContent()).isEqualTo("Thanks for the update");
-        assertThat(comment.getPostPublicId()).isEqualTo(COMMENTED_POST_ID);
-        assertThat(StubBackend.onlyRequest().path()).endsWith(COMMENT_PATH);
-    }
-
-    /** A 404 on lookup surfaces the service's not-found message. */
-    @Test
-    void getCommentById_throwsNotFound_on404() {
-        this.assertCommentFailure("GET", COMMENT_PATH, 404, null, s -> s.getCommentById(COMMENT_ID),
-                "Comment not found");
-    }
-
-    @Test
     void createComment_returnsCreatedComment_on201() {
         StubBackend.stub("POST", "/comments", 201, COMMENT_JSON);
 
@@ -185,9 +167,9 @@ class PostCommentServiceHttpContractTest extends AbstractHttpContractTest {
 
     @Test
     void anyCall_logsOutAndThrows_on401() {
-        StubBackend.stub("GET", COMMENT_PATH, 401, null);
+        StubBackend.stub("GET", "/comments/search", 401, null);
 
-        assertThatThrownBy(() -> this.commentService.getCommentById(COMMENT_ID))
+        assertThatThrownBy(() -> this.commentService.searchComments("thanks"))
                 .isInstanceOf(AuthenticationException.class);
 
         verify(this.authService).logout();

@@ -17,7 +17,6 @@ import de.vptr.midas.gui.dto.AccountDto;
 import de.vptr.midas.gui.dto.AccountResponseDto;
 import de.vptr.midas.gui.dto.UserResponseDto;
 import de.vptr.midas.gui.service.AccountService;
-import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -33,8 +32,8 @@ public class AdminAccountUserPanel extends AbstractUserAssociationPanel<AccountD
     private final transient UserService userService;
 
     /** Creates a new AdminAccountUserPanel. */
-    public AdminAccountUserPanel(final AccountService accountService, final AuthService authService,
-            final UserService userService, final Runnable onAuthFailure) {
+    public AdminAccountUserPanel(final AccountService accountService, final UserService userService,
+            final Runnable onAuthFailure) {
         super(onAuthFailure);
         this.accountService = accountService;
         this.userService = userService;

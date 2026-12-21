@@ -378,14 +378,6 @@ public class UserService {
         });
     }
 
-    /** Returns all active non-banned users. */
-    public List<UserResponseDto> findActiveUsers() {
-        final List<UserEntity> users = UserEntity
-                .find("SELECT u FROM UserEntity u LEFT JOIN FETCH u.rank WHERE u.activated = true AND u.banned = false")
-                .list();
-        return this.userResponseAssembler.toResponseDtos(users);
-    }
-
     /** Returns all users matching the given query. */
     public List<UserResponseDto> searchUsers(final String query) {
         final String searchTerm = SearchQueryUtil.toContainsLikePattern(query);

@@ -18,7 +18,6 @@ public class DateFilterLayout extends HorizontalLayout {
     private static final String DEFAULT_TOOLTIP = "Filter by Date";
     private static final String DEFAULT_WIDTH = "150px";
 
-    private final Button button;
     private final DatePicker startDatePicker;
     private final DatePicker endDatePicker;
 
@@ -36,9 +35,9 @@ public class DateFilterLayout extends HorizontalLayout {
         this.endDatePicker.setWidth(fieldWidth);
         this.endDatePicker.setValue(LocalDate.now(ZoneId.systemDefault()));
 
-        this.button = new FilterButton(filterAction, tooltipText);
+        final var button = new FilterButton(filterAction, tooltipText);
 
-        this.add(this.startDatePicker, this.endDatePicker, this.button);
+        this.add(this.startDatePicker, this.endDatePicker, button);
     }
 
     public DateFilterLayout(final ComponentEventListener<ClickEvent<Button>> filterAction, final String tooltipText) {
@@ -47,12 +46,6 @@ public class DateFilterLayout extends HorizontalLayout {
 
     public DateFilterLayout(final ComponentEventListener<ClickEvent<Button>> filterAction) {
         this(filterAction, DEFAULT_TOOLTIP);
-    }
-
-    @SuppressFBWarnings(value = "EI_EXPOSE_REP",
-            justification = "Expose button intentionally so parent views can use it")
-    public Button getButton() {
-        return this.button;
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP",

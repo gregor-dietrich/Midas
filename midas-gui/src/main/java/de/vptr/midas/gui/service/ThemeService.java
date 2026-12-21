@@ -1,6 +1,5 @@
 package de.vptr.midas.gui.service;
 
-import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import com.vaadin.flow.component.UI;
@@ -13,35 +12,7 @@ public class ThemeService {
 
     /** Theme component. */
     public enum Theme {
-        LIGHT("Light", null), DARK("Dark", Lumo.DARK), SYSTEM("System", null);
-
-        private final String displayName;
-        @Nullable
-        private final String themeVariant;
-
-        Theme(final String displayName, @Nullable final String themeVariant) {
-            this.displayName = displayName;
-            this.themeVariant = themeVariant;
-        }
-
-        /**
-         * Returns the display name of this theme.
-         *
-         * @return the display name
-         */
-        public String getDisplayName() {
-            return this.displayName;
-        }
-
-        /**
-         * Returns the theme variant string used by Vaadin.
-         *
-         * @return the theme variant, or {@code null} for default
-         */
-        @Nullable
-        public String getThemeVariant() {
-            return this.themeVariant;
-        }
+        LIGHT, DARK, SYSTEM
     }
 
     private static final String THEME_SESSION_KEY = "selected_theme";

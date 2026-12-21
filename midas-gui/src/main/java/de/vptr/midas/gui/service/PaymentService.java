@@ -1,12 +1,8 @@
 package de.vptr.midas.gui.service;
 
 import java.time.LocalDate;
-import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -43,13 +39,6 @@ public class PaymentService {
                 "fetching payments");
     }
 
-    /** Returns the payment by id, or empty if it does not exist. */
-    public Optional<PaymentDto> getPaymentById(final String id) {
-        LOG.debugf("Fetching payment with ID: %s", LogSanitizer.sanitize(id));
-        return ServiceHelper.executeOptional(() -> this.paymentClient.getPayment(id), this.authService, LOG,
-                "fetching payment " + id).map(PaymentDto::from);
-    }
-
     /** Returns the payments by user. */
     public List<PaymentResponseDto> getPaymentsByUser(final String userId) {
         LOG.debugf("Fetching payments for user: %s", LogSanitizer.sanitize(userId));
@@ -71,40 +60,6 @@ public class PaymentService {
                 LogSanitizer.sanitize(endDate));
         return ServiceHelper.execute(() -> this.paymentClient.getPaymentsByDateRange(endDate, startDate),
                 this.authService, LOG, "fetching payments by date range");
-    }
-
-    /** Returns the payments by source account. */
-    public List<PaymentResponseDto> getPaymentsBySourceAccount(final String sourceId) {
-        LOG.debugf("Fetching payments for source account: %s", LogSanitizer.sanitize(sourceId));
-        return ServiceHelper.execute(() -> this.paymentClient.getPaymentsBySourceAccount(sourceId), this.authService,
-                LOG, "fetching payments for source account " + sourceId);
-    }
-
-    /** Returns the payments by target account. */
-    public List<PaymentResponseDto> getPaymentsByTargetAccount(final String targetId) {
-        LOG.debugf("Fetching payments for target account: %s", LogSanitizer.sanitize(targetId));
-        return ServiceHelper.execute(() -> this.paymentClient.getPaymentsByTargetAccount(targetId), this.authService,
-                LOG, "fetching payments for target account " + targetId);
-    }
-
-    /** Returns the payments by account (source or target). */
-    public List<PaymentResponseDto> getPaymentsByAccount(final String accountId) {
-        LOG.debugf("Fetching all payments for account: %s", LogSanitizer.sanitize(accountId));
-
-        final List<PaymentResponseDto> sourcePayments =
-                ServiceHelper.execute(() -> this.paymentClient.getPaymentsBySourceAccount(accountId), this.authService,
-                        LOG, "fetching source payments for account " + accountId);
-
-        final List<PaymentResponseDto> targetPayments =
-                ServiceHelper.execute(() -> this.paymentClient.getPaymentsByTargetAccount(accountId), this.authService,
-                        LOG, "fetching target payments for account " + accountId);
-
-        final Set<PaymentResponseDto> allPayments = new HashSet<>(sourcePayments);
-        allPayments.addAll(targetPayments);
-
-        return allPayments.stream().sorted(
-                Comparator.comparing(PaymentResponseDto::getDate, Comparator.nullsLast(Comparator.reverseOrder())))
-                .toList();
     }
 
     /** Creates a new payment. */

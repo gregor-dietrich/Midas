@@ -3,9 +3,7 @@ package de.vptr.midas.gui.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -51,20 +49,6 @@ public class AccountService {
                 "fetching accounts");
     }
 
-    /** Returns the account by id, or empty if it does not exist. */
-    public Optional<AccountDto> getAccountById(final String id) {
-        LOG.debugf("Fetching account with ID: %s", LogSanitizer.sanitize(id));
-        return ServiceHelper.executeOptional(() -> this.accountClient.getAccount(id), this.authService, LOG,
-                "fetching account " + id).map(AccountDto::from);
-    }
-
-    /** Returns the account by name, or empty if it does not exist. */
-    public Optional<AccountDto> getAccountByName(final String name) {
-        LOG.debugf("Fetching account with name: %s", LogSanitizer.sanitize(name));
-        return ServiceHelper.executeOptional(() -> this.accountClient.getAccountByName(name), this.authService, LOG,
-                "fetching account by name " + name).map(AccountDto::from);
-    }
-
     /** Returns the accounts by user. */
     public List<AccountResponseDto> getAccountsByUser(final String userId) {
         LOG.debugf("Fetching accounts for user: %s", LogSanitizer.sanitize(userId));
@@ -99,20 +83,6 @@ public class AccountService {
         LOG.debugf("Searching accounts with query: %s", LogSanitizer.sanitize(query));
         return ServiceHelper.execute(() -> this.accountClient.searchAccounts(query), this.authService, LOG,
                 "searching accounts");
-    }
-
-    /** Returns the outgoing payments. */
-    public List<PaymentDto> getOutgoingPayments(final String accountId) {
-        LOG.debugf("Fetching outgoing payments for account: %s", LogSanitizer.sanitize(accountId));
-        return ServiceHelper.execute(() -> this.accountClient.getOutgoingPayments(accountId), this.authService, LOG,
-                "fetching outgoing payments for account " + accountId).stream().map(PaymentDto::from).toList();
-    }
-
-    /** Returns the incoming payments. */
-    public List<PaymentDto> getIncomingPayments(final String accountId) {
-        LOG.debugf("Fetching incoming payments for account: %s", LogSanitizer.sanitize(accountId));
-        return ServiceHelper.execute(() -> this.accountClient.getIncomingPayments(accountId), this.authService, LOG,
-                "fetching incoming payments for account " + accountId).stream().map(PaymentDto::from).toList();
     }
 
     /** Returns the associated users. */
@@ -188,13 +158,6 @@ public class AccountService {
                 this.authService, LOG, "deleting payment " + paymentId + " for my account " + accountId);
     }
 
-    /** Returns the account balance. */
-    public BigDecimal getAccountBalance(final String accountId) {
-        LOG.debugf("Fetching balance for account: %s", LogSanitizer.sanitize(accountId));
-        return requireBalance(ServiceHelper.execute(() -> this.accountClient.getAccountBalance(accountId),
-                this.authService, LOG, "fetching balance for account " + accountId));
-    }
-
     // User-facing method that checks account access before returning balance
     /**
      * Returns the balance for one of the current user's accounts. When both {@code startDate} and {@code endDate} are
@@ -253,31 +216,6 @@ public class AccountService {
         return ServiceHelper.execute(
                 () -> this.accountClient.getMyAccountPayments(accountId, endDate, safePage, query, safeSize, startDate),
                 this.authService, LOG, "fetching payments for my account " + accountId);
-    }
-
-    /** Returns payments grouped by account publicId for all of the user's accounts. */
-    public Map<String, List<PaymentResponseDto>> getMyAccountsPayments() {
-        LOG.debug("Fetching payments grouped by account for current user");
-        return ServiceHelper.execute(() -> this.accountClient.getMyAccountsPayments(), this.authService, LOG,
-                "fetching my accounts payments");
-    }
-
-    // User-facing method that checks account access before returning outgoing
-    // payments
-    /** Returns the my account outgoing payments. */
-    public List<PaymentResponseDto> getMyAccountOutgoingPayments(final String accountId) {
-        LOG.debugf("Fetching outgoing payments for my account: %s", LogSanitizer.sanitize(accountId));
-        return ServiceHelper.execute(() -> this.accountClient.getMyAccountOutgoingPayments(accountId), this.authService,
-                LOG, "fetching outgoing payments for my account " + accountId);
-    }
-
-    // User-facing method that checks account access before returning incoming
-    // payments
-    /** Returns the my account incoming payments. */
-    public List<PaymentResponseDto> getMyAccountIncomingPayments(final String accountId) {
-        LOG.debugf("Fetching incoming payments for my account: %s", LogSanitizer.sanitize(accountId));
-        return ServiceHelper.execute(() -> this.accountClient.getMyAccountIncomingPayments(accountId), this.authService,
-                LOG, "fetching incoming payments for my account " + accountId);
     }
 
     // User-facing method that checks account access before creating payment

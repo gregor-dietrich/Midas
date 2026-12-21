@@ -131,15 +131,6 @@ public class UserIdentityProvider implements IdentityProvider<UsernamePasswordAu
         }
     }
 
-    SecurityIdentity authenticateUser(final String username, final String password) {
-        final char[] passwordChars = password != null ? password.toCharArray() : null;
-        try {
-            return this.authenticateUser(username, passwordChars, "unknown");
-        } finally {
-            clearPassword(passwordChars);
-        }
-    }
-
     @Transactional
     SecurityIdentity performAuthentication(final String username, @Nullable final char[] password, final String ip,
             final String clientKey) {

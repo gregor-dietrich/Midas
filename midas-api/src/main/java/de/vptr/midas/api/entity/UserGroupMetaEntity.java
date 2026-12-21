@@ -1,7 +1,6 @@
 package de.vptr.midas.api.entity;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import jakarta.annotation.Nullable;
 import jakarta.persistence.Column;
@@ -38,23 +37,8 @@ public class UserGroupMetaEntity extends BaseEntity {
     @Nullable
     public LocalDateTime lastEdit;
 
-    // Helper method to find by user and group
-    public static UserGroupMetaEntity findByUserAndGroup(final Long userId, final Long groupId) {
-        return find("user.id = ?1 AND group.id = ?2", userId, groupId).firstResult();
-    }
-
     // Helper method to check if user is in group
     public static boolean isUserInGroup(final Long userId, final Long groupId) {
         return count("user.id = ?1 AND group.id = ?2", userId, groupId) > 0;
-    }
-
-    // Helper method to find all groups for a user
-    public static List<UserGroupMetaEntity> findByUserId(final Long userId) {
-        return find("user.id", userId).list();
-    }
-
-    // Helper method to find all users in a group
-    public static List<UserGroupMetaEntity> findByGroupId(final Long groupId) {
-        return find("group.id", groupId).list();
     }
 }

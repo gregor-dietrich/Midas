@@ -41,10 +41,6 @@ public class UserDto {
     @Nullable
     private Boolean activated;
 
-    @JsonProperty("lastIp")
-    @Nullable
-    private String lastIp;
-
     @JsonProperty("created")
     @Nullable
     private LocalDateTime created;
@@ -109,11 +105,6 @@ public class UserDto {
     }
 
     @Nullable
-    public String getLastIp() {
-        return this.lastIp;
-    }
-
-    @Nullable
     public LocalDateTime getCreated() {
         return this.created;
     }
@@ -165,10 +156,6 @@ public class UserDto {
         this.activated = activated;
     }
 
-    public void setLastIp(@Nullable final String lastIp) {
-        this.lastIp = lastIp;
-    }
-
     public void setCreated(@Nullable final LocalDateTime created) {
         this.created = created;
     }
@@ -185,7 +172,7 @@ public class UserDto {
         this.commentsCount = commentsCount;
     }
 
-    /** Creates the editable form of a user the backend returned; the contract carries no {@code lastIp}. */
+    /** Creates the editable form of a user the backend returned. */
     public static UserDto from(final UserResponseDto response) {
         final var dto = new UserDto();
         dto.setPublicId(response.getPublicId());

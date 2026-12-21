@@ -3,10 +3,8 @@ package de.vptr.midas.gui.service;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
 
-import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
 
-import de.vptr.midas.gui.client.AuthClient;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.util.LogSanitizer;
 
@@ -15,10 +13,6 @@ import de.vptr.midas.gui.util.LogSanitizer;
 public class GreetService {
 
     private static final Logger LOG = Logger.getLogger(GreetService.class);
-
-    @Inject
-    @RestClient
-    AuthClient authClient;
 
     @Inject
     AuthService authService;

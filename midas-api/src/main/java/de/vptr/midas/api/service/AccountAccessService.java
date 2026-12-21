@@ -234,11 +234,6 @@ public class AccountAccessService {
                 .setParameter("publicId", accountPublicId).getSingleResult();
     }
 
-    /** Returns all-time balances for the given list of account publicIds. */
-    public Map<String, BigDecimal> getAccountBalances(final List<String> accountPublicIds) {
-        return this.getAccountBalances(accountPublicIds, null, null);
-    }
-
     /**
      * Returns balances for the given account publicIds. When both {@code startDate} and {@code endDate} are provided,
      * only payments within that inclusive range are summed; otherwise all-time balances are returned.
@@ -462,14 +457,6 @@ public class AccountAccessService {
         }
         return user.id != null
                 && this.isUserAssociatedWithAccount(Objects.requireNonNull(user.publicId), accountPublicId);
-    }
-
-    /** Returns the balance of the account for the current user. */
-    public BigDecimal getMyAccountBalance(final String username, final String accountPublicId) {
-        if (!this.hasUserAccessToAccount(username, accountPublicId)) {
-            throw new WebApplicationException("Access denied", Response.Status.FORBIDDEN);
-        }
-        return this.getAccountBalance(accountPublicId);
     }
 
     /**

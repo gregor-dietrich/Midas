@@ -87,8 +87,7 @@ public class AdminUserGroupView extends AbstractAdminEntityView<UserGroupRespons
     protected void initAdditionalComponents() {
         final Runnable onAuthFailure = this.getAuthFailureRunnable();
         this.groupDialog = new AdminUserGroupDialog(this.groupService, this::setupLazyDataProvider, onAuthFailure);
-        this.memberPanel =
-                new AdminUserGroupMemberPanel(this.groupService, this.userService, this.authService, onAuthFailure);
+        this.memberPanel = new AdminUserGroupMemberPanel(this.groupService, this.userService, onAuthFailure);
     }
 
     @Override

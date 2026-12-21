@@ -140,22 +140,12 @@ public class PostService {
         }
     }
 
-    /** Returns all posts by the given user with default pagination. */
-    public List<PostResponseDto> findByUserPublicId(final String userPublicId) {
-        return findByUserPublicId(userPublicId, 0, 20);
-    }
-
     /** Returns all posts by the given user with pagination. */
     public List<PostResponseDto> findByUserPublicId(final String userPublicId, final int page, final int size) {
         final List<PostEntity> posts = PostEntity.find(
                 "SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category WHERE p.user.publicId = ?1 ORDER BY p.created DESC",
                 userPublicId).page(page, size).list();
         return this.toResponseDtos(posts);
-    }
-
-    /** Returns published posts by the given user. */
-    public List<PostResponseDto> findPublishedByUserPublicId(final String userPublicId) {
-        return findPublishedByUserPublicId(userPublicId, 0, 20);
     }
 
     /** Returns published posts by the given user with pagination. */
@@ -166,11 +156,6 @@ public class PostService {
                 WHERE p.user.publicId = ?1 AND p.published = true ORDER BY p.created DESC""", userPublicId)
                 .page(page, size).list();
         return this.toResponseDtos(posts);
-    }
-
-    /** Returns all posts in the given category with default pagination. */
-    public List<PostResponseDto> findByCategoryPublicId(final String categoryPublicId) {
-        return findByCategoryPublicId(categoryPublicId, 0, 20);
     }
 
     /** Returns all posts in the given category with pagination. */

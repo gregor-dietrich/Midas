@@ -34,20 +34,6 @@ public final class ServiceTestUtil {
     }
 
     /**
-     * Creates a unique test username
-     */
-    public static String createUniqueTestUsername(final String prefix) {
-        return prefix + "_" + generateUniqueTestSuffix();
-    }
-
-    /**
-     * Creates a unique test email
-     */
-    public static String createUniqueTestEmail(final String prefix) {
-        return prefix + "_" + generateUniqueTestSuffix() + "@example.com";
-    }
-
-    /**
      * Creates a unique test name (for entities that have a name field)
      */
     public static String createUniqueTestName(final String prefix) {

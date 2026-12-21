@@ -10,14 +10,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import de.vptr.midas.gui.client.AuthClient;
 import de.vptr.midas.gui.exception.AuthenticationException;
 
 @ExtendWith(MockitoExtension.class)
 class GreetServiceTest {
-
-    @Mock
-    AuthClient authClient;
 
     @Mock
     AuthService authService;

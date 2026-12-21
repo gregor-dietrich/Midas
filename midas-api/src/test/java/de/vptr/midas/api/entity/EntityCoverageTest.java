@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.Objects;
 
 import org.junit.jupiter.api.Test;
@@ -29,11 +28,6 @@ class EntityCoverageTest {
 
         assertNotNull(AccountEntity.findByName(entity.name));
         verifyEqualsHashCode(entity, new AccountEntity());
-
-        entity.userAccountMetas = null;
-        assertTrue(entity.getAssociatedUsers().isEmpty());
-        entity.userAccountMetas = new ArrayList<>();
-        assertTrue(entity.getAssociatedUsers().isEmpty());
     }
 
     @Test
@@ -75,12 +69,6 @@ class EntityCoverageTest {
         entity.targetAccount = account;
         assertTrue(entity.hasLinkedAccount());
 
-        assertNotNull(PaymentEntity.findByUserId(1L));
-        assertNotNull(PaymentEntity.findBySourceAccountId(Objects.requireNonNull(account.id)));
-        assertNotNull(PaymentEntity.findByTargetAccountId(Objects.requireNonNull(account.id)));
-        assertNotNull(PaymentEntity.findByDateRange(LocalDate.now(ZoneId.systemDefault()),
-                LocalDate.now(ZoneId.systemDefault())));
-        assertNotNull(PaymentEntity.findRecentPayments(5));
         assertNotNull(PaymentEntity.getTotalAmountByUser(1L));
     }
 
@@ -122,9 +110,6 @@ class EntityCoverageTest {
         entity.name = "Coverage Category";
         entity.persistAndFlush();
         verifyEqualsHashCode(entity, new PostCategoryEntity());
-
-        assertNotNull(PostCategoryEntity.findByParentId(null));
-        assertNotNull(PostCategoryEntity.findRootCategories());
     }
 
     @Test
@@ -142,9 +127,6 @@ class EntityCoverageTest {
         entity.persistAndFlush();
 
         verifyEqualsHashCode(entity, new PostCommentEntity());
-        assertNotNull(PostCommentEntity.findByPostId(Objects.requireNonNull(post.id)));
-        assertNotNull(PostCommentEntity.findByUserId(1L));
-        assertNotNull(PostCommentEntity.findRecentComments(5));
     }
 
     @Test

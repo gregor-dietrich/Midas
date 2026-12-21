@@ -34,11 +34,8 @@ public class PostResponseDto {
     @Nullable
     public Long commentsCount;
 
-    public PostResponseDto() {
-    }
-
     /**
-     * Creates a new instance with pre-computed comment count (avoids lazy-loading collections).
+     * Creates a new instance with pre-computed comment count.
      */
     public PostResponseDto(@Nullable final PostEntity entity, final long commentsCount) {
         if (entity != null) {

@@ -56,8 +56,7 @@ Factory utility for creating JSON strings for REST API test requests.
   comment data
 - **Group JSON**: `createUserGroupJson()`, `createDefaultUserGroupJson()`,
   `createUpdatedUserGroupJson()` - User group data
-- **Rank JSON**: `createUserRankJson()`, `createDefaultUserRankJson()`,
-  `createUpdatedUserRankJson()` - User rank data with permission flags
+- **Rank JSON**: `createUserRankJson()` - User rank data with permission flags
 - **Page JSON**: `createPageJson()`, `createDefaultPageJson()`,
   `createUpdatedPageJson()` - Page data
 - **Payment JSON**: `createPaymentJson()`, `createDefaultPaymentJson()`,
@@ -70,18 +69,15 @@ Factory utility for creating DTOs and entities for service layer testing.
 **Key Features:**
 
 - **Unique DTOs**: `createUniqueUserDto()`, `createUniquePostDto()`,
-  `createUniqueUserRankDto()`, `createUniqueUserGroupDto()`,
-  `createUniquePageDto()` - Create unique DTOs with generated suffixes
+  `createUniqueUserGroupDto()`, `createUniquePageDto()`,
+  `createUniquePostCategoryDto()` - Create unique DTOs with generated suffixes
 - **Unique Entities**: `createUniqueAccountEntity()`,
-  `createUniquePostCategoryEntity()`, `createUniquePageEntity()`,
-  `createUniquePostCategoryDto()` - Create unique entities for persistence
+  `createUniquePostCategoryEntity()` - Create unique entities for persistence
   testing
-- **Update DTOs**: `createUserUpdateDto()`, `createUserGroupUpdateDto()`,
-  `createPaymentUpdateDto()`, `createPostUpdateDto()`,
+- **Update DTOs**: `createUserUpdateDto()`, `createPaymentUpdateDto()`,
   `createUserRankUpdateDto()` - DTOs for update operations
-- **Complete Objects**: `createPaymentDto()`, `createPostCommentEntity()`,
-  `createUserRankDto()`, `createPostDto()`, `createPageDto()` - Fully populated
-  objects with all fields
+- **Complete Objects**: `createPaymentDto()`, `createUserRankDto()`,
+  `createPostDto()`, `createPageDto()` - Fully populated objects with all fields
 - **Custom Parameterization**: Most methods accept parameters for customized
   object creation
 
@@ -94,26 +90,12 @@ Utility for common service testing patterns and setup operations.
 - **Service Validation**: `assertServiceNotNull()` - Assert service instances
   are properly injected
 - **Unique Data Generation**: `generateUniqueTestSuffix()`,
-  `createUniqueTestUsername()`, `createUniqueTestEmail()`,
   `createUniqueTestName()` - Generate unique test data with prefixes
 - **Test Setup**: `setupTestUser()`, `setupTestCategory()` - Set up test
   entities in the database
 - **Cleanup**: `cleanupTestData()` - Clean up test data for specific entity
   types
 - **Delegation**: Delegates to `TestUtil` for suffix generation
-
-### MockUtil
-
-Simple utility providing common test constants and mock values.
-
-**Key Features:**
-
-- **TestIds**: Static constants for common test IDs (`USER_ID`, `ACCOUNT_ID`,
-  `POST_ID`, etc.)
-- **Mock Factories**: `createMockId()`, `createMockUsername()`,
-  `createMockEmail()` - Simple mock value factories
-- **Default Credentials**: `USERNAME`, `PASSWORD`, `TEST_EMAIL` - Default test
-  credentials
 
 ## Usage Examples
 
@@ -309,7 +291,6 @@ To migrate existing API tests:
    `createTestPost()`, etc.
 5. **Use unique data generators** instead of manual timestamp-based uniqueness
 6. **Replace service DTOs** with `ServiceTestDataBuilder` methods
-7. **Use `MockUtil.TestIds`** for consistent test constants
 
 ## Framework Integration
 

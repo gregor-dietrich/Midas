@@ -51,19 +51,4 @@ public final class PerformanceMonitor {
             throw e;
         }
     }
-
-    /**
-     * Executes a runnable and logs the execution time
-     * 
-     * @param operation
-     *            Description of the operation being timed
-     * @param runnable
-     *            The operation to execute
-     */
-    public static void time(final String operation, final Runnable runnable) {
-        time(operation, () -> {
-            runnable.run();
-            return null;
-        });
-    }
 }

@@ -21,7 +21,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import de.vptr.midas.gui.dto.PaymentDto;
-import de.vptr.midas.gui.dto.PaymentResponseDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.util.AbstractHttpContractTest;
@@ -38,7 +37,11 @@ class PaymentServiceHttpContractTest extends AbstractHttpContractTest {
     private static final String ACCOUNT_ID = "01JQ5ACC0UNT00000000000007";
     private static final String USER_ID = "01JQ5USER00000000000000007";
     private static final String PAYMENT_PATH = "/payments/" + PAYMENT_ID;
-    private static final String PAYMENT_JSON = payment(PAYMENT_ID, "2026-02-14");
+    private static final String PAYMENT_JSON = """
+            {"publicId":"%s","targetAccountPublicId":"01JQ5TARGET000000000000007","targetAccountName":"Landlord",\
+            "sourceAccountPublicId":"%s","sourceAccountName":"Checking","userPublicId":"%s","username":"tenant",\
+            "comment":"Rent","date":"2026-02-14","amount":750.25,"created":"2026-02-14T08:00:00",\
+            "lastEdit":"2026-02-14T08:00:00"}""".formatted(PAYMENT_ID, ACCOUNT_ID, USER_ID);
     private static final String PAYMENTS_JSON = "[" + PAYMENT_JSON + "]";
     private static final String REJECTION_JSON = """
             {"status":422,"error":"Unprocessable Entity","message":"amount must be positive"}""";
@@ -48,14 +51,6 @@ class PaymentServiceHttpContractTest extends AbstractHttpContractTest {
 
     @Inject
     PaymentService paymentService;
-
-    private static String payment(final String publicId, final String date) {
-        return """
-                {"publicId":"%s","targetAccountPublicId":"01JQ5TARGET000000000000007","targetAccountName":"Landlord",\
-                "sourceAccountPublicId":"%s","sourceAccountName":"Checking","userPublicId":"%s","username":"tenant",\
-                "comment":"Rent","date":"%s","amount":750.25,"created":"2026-02-14T08:00:00",\
-                "lastEdit":"2026-02-14T08:00:00"}""".formatted(publicId, ACCOUNT_ID, USER_ID, date);
-    }
 
     private static PaymentDto rent() {
         final var dto = new PaymentDto(ACCOUNT_ID, "01JQ5TARGET000000000000007", new BigDecimal("750.25"),
@@ -88,22 +83,15 @@ class PaymentServiceHttpContractTest extends AbstractHttpContractTest {
                         s -> s.getPaymentsByDateRange(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28)).get(0)
                                 .getDate(),
                         LocalDate.of(2026, 2, 14), Map.of("startDate", "2026-02-01", "endDate", "2026-02-28")),
-                get("/payments/source/" + ACCOUNT_ID,
-                        s -> s.getPaymentsBySourceAccount(ACCOUNT_ID).get(0).getSourceAccountName(), "Checking",
-                        Map.of()),
-                get("/payments/target/" + ACCOUNT_ID,
-                        s -> s.getPaymentsByTargetAccount(ACCOUNT_ID).get(0).getTargetAccountName(), "Landlord",
-                        Map.of()),
                 get("/payments/search", s -> s.searchPayments("rent").get(0).getAmount().toPlainString(), "750.25",
-                        Map.of("query", "rent")),
-                get(PAYMENT_PATH, s -> s.getPaymentById(PAYMENT_ID).orElseThrow().getComment(), "Rent", Map.of()));
+                        Map.of("query", "rent")));
     }
 
     @ParameterizedTest(name = "GET {0} {3}")
     @MethodSource("readEndpoints")
     void readEndpoint_mapsPayload_andSendsComputedQuery(final String suffix,
             final Function<PaymentService, Object> probe, final Object expected, final Map<String, String> query) {
-        StubBackend.stub("GET", suffix, 200, PAYMENT_PATH.equals(suffix) ? PAYMENT_JSON : PAYMENTS_JSON);
+        StubBackend.stub("GET", suffix, 200, PAYMENTS_JSON);
 
         final Object actual = probe.apply(this.paymentService);
 
@@ -112,23 +100,6 @@ class PaymentServiceHttpContractTest extends AbstractHttpContractTest {
             assertThat(request.queryParams()).isEqualTo(query);
         });
         assertThat(actual).isEqualTo(expected);
-    }
-
-    /** A payment returned both as source and as target appears once: the generated DTO has value equality. */
-    @Test
-    void getPaymentsByAccount_mergesBothDirectionsNewestFirst_droppingDuplicates() {
-        final String shared = payment("SHARED", "2026-02-10");
-        StubBackend.stub("GET", "/payments/source/" + ACCOUNT_ID, 200,
-                "[" + payment("OLDEST", "2026-02-01") + "," + shared + "]");
-        StubBackend.stub("GET", "/payments/target/" + ACCOUNT_ID, 200,
-                "[" + payment("NEWEST", "2026-02-20") + "," + shared + "]");
-
-        final var merged = this.paymentService.getPaymentsByAccount(ACCOUNT_ID);
-
-        assertThat(merged).extracting(PaymentResponseDto::getPublicId).containsExactly("NEWEST", "SHARED", "OLDEST");
-        assertThat(StubBackend.requests()).extracting(StubBackend.Recorded::path).satisfiesExactly(
-                path -> assertThat(path).endsWith("/payments/source/" + ACCOUNT_ID),
-                path -> assertThat(path).endsWith("/payments/target/" + ACCOUNT_ID));
     }
 
     @Test
@@ -187,15 +158,6 @@ class PaymentServiceHttpContractTest extends AbstractHttpContractTest {
         assertThat(StubBackend.onlyRequest().method()).isEqualTo("DELETE");
     }
 
-    /** A 404 means the payment does not exist. */
-    @Test
-    void getPaymentById_returnsEmpty_on404() {
-        StubBackend.stub("GET", PAYMENT_PATH, 404, NOT_FOUND_JSON);
-
-        assertThat(this.paymentService.getPaymentById(PAYMENT_ID)).isEmpty();
-        assertThat(StubBackend.requests()).hasSize(1);
-    }
-
     /** deletePayment carries no not-found message, so a 404 surfaces as the generic failure. */
     @Test
     void deletePayment_throwsGenericFailure_on404() {
@@ -208,9 +170,9 @@ class PaymentServiceHttpContractTest extends AbstractHttpContractTest {
 
     @Test
     void anyCall_logsOutAndThrows_on401() {
-        StubBackend.stub("GET", PAYMENT_PATH, 401, null);
+        StubBackend.stub("GET", "/payments/search", 401, null);
 
-        assertThatThrownBy(() -> this.paymentService.getPaymentById(PAYMENT_ID))
+        assertThatThrownBy(() -> this.paymentService.searchPayments("rent"))
                 .isInstanceOf(AuthenticationException.class);
 
         verify(this.authService).logout();

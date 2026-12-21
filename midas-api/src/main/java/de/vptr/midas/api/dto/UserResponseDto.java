@@ -39,11 +39,8 @@ public class UserResponseDto {
     @Nullable
     public Boolean canManage;
 
-    public UserResponseDto() {
-    }
-
     /**
-     * Creates a new instance with pre-computed counts (avoids lazy-loading collections).
+     * Creates a new instance with pre-computed counts.
      */
     public UserResponseDto(@Nullable final UserEntity entity, final long postsCount, final long commentsCount) {
         if (entity != null) {

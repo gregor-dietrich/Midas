@@ -58,25 +58,6 @@ class AsyncSearchLayoutTest {
     }
 
     @Test
-    void getValue_shouldReturnTextFieldValue() {
-        final var layout = new AsyncSearchLayout(e -> {
-        }, () -> {
-        });
-        layout.getTextfield().setValue("test query");
-
-        assertThat(layout.getValue()).isEqualTo("test query");
-    }
-
-    @Test
-    void getValue_shouldReturnEmptyString_whenNoInput() {
-        final var layout = new AsyncSearchLayout(e -> {
-        }, () -> {
-        });
-
-        assertThat(layout.getValue()).isEmpty();
-    }
-
-    @Test
     void clearButton_shouldClearTextField() {
         final var cleared = new AtomicBoolean(false);
         final var layout = new AsyncSearchLayout(e -> {

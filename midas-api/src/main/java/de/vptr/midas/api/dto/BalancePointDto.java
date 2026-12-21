@@ -17,9 +17,6 @@ public class BalancePointDto {
     @Nullable
     public BigDecimal balance;
 
-    public BalancePointDto() {
-    }
-
     /** Creates a new instance. */
     public BalancePointDto(final LocalDate date, final BigDecimal balance) {
         this.date = date;

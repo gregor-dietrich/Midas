@@ -55,20 +55,6 @@ public final class ResponseUtil {
     }
 
     /**
-     * Returns a 401 Unauthorized response. Use this when authentication is required but missing.
-     */
-    public static Response unauthorized() {
-        return Response.status(Response.Status.UNAUTHORIZED).build();
-    }
-
-    /**
-     * Returns a 403 Forbidden response. Use this when the user lacks permission for the action.
-     */
-    public static Response forbidden() {
-        return Response.status(Response.Status.FORBIDDEN).build();
-    }
-
-    /**
      * Returns a 422 Unprocessable Entity response with the given entity body. Note that JAX-RS Response.Status does not
      * include 422 UNPROCESSABLE_ENTITY.
      */

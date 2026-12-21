@@ -14,11 +14,7 @@ import de.vptr.midas.api.dto.UserDto;
 import de.vptr.midas.api.dto.UserGroupDto;
 import de.vptr.midas.api.dto.UserRankDto;
 import de.vptr.midas.api.entity.AccountEntity;
-import de.vptr.midas.api.entity.PageEntity;
 import de.vptr.midas.api.entity.PostCategoryEntity;
-import de.vptr.midas.api.entity.PostCommentEntity;
-import de.vptr.midas.api.entity.PostEntity;
-import de.vptr.midas.api.entity.UserEntity;
 
 /**
  * Builder utility for creating test data objects for service tests
@@ -86,17 +82,6 @@ public final class ServiceTestDataBuilder {
     }
 
     /**
-     * Creates a unique PageEntity for testing
-     */
-    public static PageEntity createUniquePageEntity() {
-        final var suffix = ServiceTestUtil.generateUniqueTestSuffix();
-        final var page = new PageEntity();
-        page.title = "Test Page " + suffix;
-        page.content = "Test content " + suffix;
-        return page;
-    }
-
-    /**
      * Creates a UserDto for update operations (without password)
      */
     public static UserDto createUserUpdateDto(final String usernamePrefix, final String emailPrefix) {
@@ -109,58 +94,12 @@ public final class ServiceTestDataBuilder {
     }
 
     /**
-     * Creates a unique UserRankDto for testing with all permissions enabled
-     */
-    public static UserRankDto createUniqueUserRankDto() {
-        final var suffix = ServiceTestUtil.generateUniqueTestSuffix();
-        final var rank = new UserRankDto();
-        rank.name = "Test Rank " + suffix;
-
-        // Set all permissions to true for testing
-        rank.pageAdd = true;
-        rank.pageEdit = true;
-        rank.pageDelete = true;
-        rank.postAdd = true;
-        rank.postEdit = true;
-        rank.postDelete = true;
-        rank.postCategoryAdd = true;
-        rank.postCategoryEdit = true;
-        rank.postCategoryDelete = true;
-        rank.postCommentAdd = true;
-        rank.postCommentEdit = true;
-        rank.postCommentDelete = true;
-        rank.userAdd = true;
-        rank.userEdit = true;
-        rank.userDelete = true;
-        rank.userGroupAdd = true;
-        rank.userGroupEdit = true;
-        rank.userGroupDelete = true;
-        rank.userRankAdd = true;
-        rank.userRankEdit = true;
-        rank.userRankDelete = true;
-        rank.userAccountAdd = true;
-        rank.userAccountEdit = true;
-        rank.userAccountDelete = true;
-
-        return rank;
-    }
-
-    /**
      * Creates a unique UserGroupDto for testing
      */
     public static UserGroupDto createUniqueUserGroupDto() {
         final var suffix = ServiceTestUtil.generateUniqueTestSuffix();
         final var group = new UserGroupDto();
         group.name = "Test Group " + suffix;
-        return group;
-    }
-
-    /**
-     * Creates a UserGroupDto for update operations with a custom name
-     */
-    public static UserGroupDto createUserGroupUpdateDto(final String name) {
-        final var group = new UserGroupDto();
-        group.name = name;
         return group;
     }
 
@@ -176,26 +115,6 @@ public final class ServiceTestDataBuilder {
         dto.comment = comment;
         dto.date = date;
         dto.amount = amount;
-        return dto;
-    }
-
-    /**
-     * Creates a PostCommentEntity for update operations with custom content
-     */
-    public static PostCommentEntity createPostCommentUpdateEntity(final String content) {
-        final var entity = new PostCommentEntity();
-        entity.content = content;
-        return entity;
-    }
-
-    /**
-     * Creates a PostDto for update operations with custom title and content
-     */
-    public static PostDto createPostUpdateDto(final String title, final String content, final String categoryPublicId) {
-        final var dto = new PostDto();
-        dto.title = title;
-        dto.content = content;
-        dto.categoryPublicId = categoryPublicId;
         return dto;
     }
 
@@ -222,17 +141,6 @@ public final class ServiceTestDataBuilder {
             @Nullable final String targetAccountPublicId, final String comment, final LocalDate date,
             final BigDecimal amount) {
         return createPaymentUpdateDto(sourceAccountPublicId, targetAccountPublicId, comment, date, amount);
-    }
-
-    /**
-     * Creates a PostCommentEntity with all fields set
-     */
-    public static PostCommentEntity createPostCommentEntity(final String content, final UserEntity user,
-            final PostEntity post) {
-        final var entity = createPostCommentUpdateEntity(content);
-        entity.user = user;
-        entity.post = post;
-        return entity;
     }
 
     /**

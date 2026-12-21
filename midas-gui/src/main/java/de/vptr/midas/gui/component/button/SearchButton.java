@@ -9,7 +9,6 @@ import com.vaadin.flow.component.button.ButtonVariant;
 
 /** Button for search actions. */
 public class SearchButton extends Button {
-    private static final String DEFAULT_TOOLTIP = "Search";
 
     /** Initializes SearchButton. */
     public SearchButton(final ComponentEventListener<ClickEvent<Button>> searchAction, final String tooltipText,
@@ -18,14 +17,5 @@ public class SearchButton extends Button {
         this.setIcon(LineAwesomeIcon.SEARCH_SOLID.create());
         this.setTooltipText(tooltipText);
         this.addThemeVariants(variants);
-    }
-
-    public SearchButton(final ComponentEventListener<ClickEvent<Button>> searchAction,
-            final ButtonVariant... variants) {
-        this(searchAction, DEFAULT_TOOLTIP, variants);
-    }
-
-    public SearchButton(final ComponentEventListener<ClickEvent<Button>> searchAction) {
-        this(searchAction, DEFAULT_TOOLTIP, ButtonVariant.LUMO_PRIMARY);
     }
 }

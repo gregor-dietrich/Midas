@@ -14,7 +14,6 @@ import com.vaadin.flow.function.ValueProvider;
 import de.vptr.midas.gui.component.button.RemoveUserButton;
 import de.vptr.midas.gui.dto.UserDto;
 import de.vptr.midas.gui.dto.UserGroupResponseDto;
-import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.UserGroupService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
@@ -32,7 +31,7 @@ public class AdminUserGroupMemberPanel extends AbstractUserAssociationPanel<User
 
     /** Creates a new AdminUserGroupMemberPanel. */
     public AdminUserGroupMemberPanel(final UserGroupService groupService, final UserService userService,
-            final AuthService authService, final Runnable onAuthFailure) {
+            final Runnable onAuthFailure) {
         super(onAuthFailure);
         this.groupService = groupService;
         this.userService = userService;

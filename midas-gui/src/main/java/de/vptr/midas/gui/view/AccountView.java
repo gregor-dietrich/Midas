@@ -109,11 +109,9 @@ public class AccountView extends AbstractAsyncDataView implements BeforeEnterObs
 
     private void buildUi() {
         final H2 title = new H2("My Accounts");
-        title.addClassName("view-title");
 
         // Total balance display
         this.totalBalanceLabel = new Span("Total Balance: Loading...");
-        this.totalBalanceLabel.addClassName("total-balance-label");
         this.totalBalanceLabel.getStyle().set("font-size", "1.3em");
         this.totalBalanceLabel.getStyle().set("font-weight", "bold");
         this.totalBalanceLabel.getStyle().set("margin-bottom", "1em");

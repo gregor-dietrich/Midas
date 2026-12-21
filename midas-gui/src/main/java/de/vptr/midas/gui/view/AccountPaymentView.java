@@ -7,8 +7,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -17,7 +15,6 @@ import jakarta.inject.Inject;
 
 import org.vaadin.lineawesome.LineAwesomeIcon;
 
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -48,11 +45,8 @@ import de.vptr.midas.gui.component.layout.DateFilterLayout;
 import de.vptr.midas.gui.dto.AccountResponseDto;
 import de.vptr.midas.gui.dto.PaymentDto;
 import de.vptr.midas.gui.dto.PaymentResponseDto;
-import de.vptr.midas.gui.exception.AuthenticationException;
-import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.service.AccountService;
 import de.vptr.midas.gui.service.AuthService;
-import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.NotificationUtil;
 import de.vptr.midas.gui.util.UiAsyncExecutor;
@@ -68,9 +62,6 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
 
     @Inject
     transient AuthService authService;
-
-    @Inject
-    transient UserService userService;
 
     @Inject
     transient AccountService accountService;
@@ -520,31 +511,5 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
 
     private <T> void loadDataAsync(final Supplier<T> supplier, final Consumer<T> consumer) {
         UiAsyncExecutor.execute(supplier, consumer, MidasErrorHandler::handleInUiContext);
-    }
-
-    /** Handles account access verification errors. */
-    void handleAccountAccessError(final CompletionException e, final UI ui) {
-        final var cause = MidasErrorHandler.unwrapAsyncThrowable(e);
-        if (cause instanceof AuthenticationException) {
-            NotificationUtil.showError("Session expired. Please log in again.");
-            ui.navigate(LoginView.class);
-        } else {
-            NotificationUtil.showError("Access denied or account not found");
-            ui.navigate(AccountView.class);
-        }
-    }
-
-    /** Handles account data loading errors. */
-    @SuppressWarnings("PatternMatchingInstanceof")
-    void handleAccountDataLoadError(final CompletionException e, final UI ui) {
-        final var cause = MidasErrorHandler.unwrapAsyncThrowable(e);
-        if (cause instanceof AuthenticationException) {
-            NotificationUtil.showError("Session expired. Please log in again.");
-            ui.navigate(LoginView.class);
-        } else if (cause instanceof TimeoutException) {
-            NotificationUtil.showError("Loading account data timed out. Please try again.");
-        } else if (cause instanceof ServiceException) {
-            NotificationUtil.showError((ServiceException) cause, "Loading account data failed. Please try again.");
-        }
     }
 }

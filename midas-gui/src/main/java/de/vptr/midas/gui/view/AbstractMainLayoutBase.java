@@ -20,7 +20,6 @@ import de.vptr.midas.gui.component.button.LogoutButton;
 import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.ThemeService;
 import de.vptr.midas.gui.service.UserRankService;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 /** Base class for main layouts. */
 public abstract class AbstractMainLayoutBase extends VerticalLayout implements RouterLayout, BeforeEnterObserver {
@@ -48,13 +47,6 @@ public abstract class AbstractMainLayoutBase extends VerticalLayout implements R
     @Nullable
     protected HorizontalLayout rightSide;
     protected boolean initialized = false;
-
-    @Nullable
-    @SuppressFBWarnings(value = "EI_EXPOSE_REP",
-            justification = "Expose top bar intentionally so child views can add components")
-    public HorizontalLayout getTopBar() {
-        return this.topBar;
-    }
 
     @Override
     protected void onAttach(final AttachEvent attachEvent) {

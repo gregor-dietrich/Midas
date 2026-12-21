@@ -13,7 +13,6 @@ import org.eclipse.microprofile.faulttolerance.exceptions.TimeoutException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import de.vptr.midas.gui.dto.PageDto;
 import de.vptr.midas.gui.dto.PageResponseDto;
@@ -128,12 +127,11 @@ class PageServiceHttpContractTest extends AbstractHttpContractTest {
         assertThat(StubBackend.requests()).hasSize(1);
     }
 
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(booleans = { true, false })
-    void searches_sendQueryAndMapResults(final boolean contentSearch) {
+    @Test
+    void searchPages_sendsQueryAndMapsResults() {
         StubBackend.stub("GET", "/pages/search", 200, "[" + PAGE_JSON + "]");
 
-        final var found = contentSearch ? this.pageService.searchContent("impr") : this.pageService.searchPages("impr");
+        final var found = this.pageService.searchPages("impr");
 
         assertThat(found).extracting(PageResponseDto::getPublicId).containsExactly("01AN4Z07BY79KA1307SR9X4MV4");
         assertThat(StubBackend.onlyRequest().query()).isEqualTo("query=impr");

@@ -1,17 +1,14 @@
 package de.vptr.midas.api.entity;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import jakarta.annotation.Nullable;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -19,9 +16,6 @@ import jakarta.validation.constraints.NotBlank;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import de.vptr.midas.api.security.EncryptedStringConverter;
 
@@ -49,7 +43,6 @@ public class UserEntity extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "rank_id", nullable = false)
-    @JsonIgnoreProperties({ "users" })
     @Nullable
     public UserRankEntity rank;
 
@@ -90,16 +83,4 @@ public class UserEntity extends BaseEntity {
     @Column(name = "last_edit")
     @Nullable
     public LocalDateTime lastEdit;
-
-    @OneToMany(mappedBy = "user", cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE },
-            orphanRemoval = true)
-    @JsonIgnore
-    @Nullable
-    public List<PostEntity> posts;
-
-    @OneToMany(mappedBy = "user", cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE },
-            orphanRemoval = true)
-    @JsonIgnore
-    @Nullable
-    public List<PostCommentEntity> comments;
 }

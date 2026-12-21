@@ -172,7 +172,8 @@ class AccountAccessServiceTest {
                 LocalDate.of(2024, 3, 1), LocalDate.of(2024, 3, 31));
         assertEquals(new BigDecimal("200.00"), ranged.get(accountPublicId));
 
-        final Map<String, BigDecimal> allTime = this.accountAccessService.getAccountBalances(List.of(accountPublicId));
+        final Map<String, BigDecimal> allTime =
+                this.accountAccessService.getAccountBalances(List.of(accountPublicId), null, null);
         assertEquals(new BigDecimal("700.00"), allTime.get(accountPublicId));
     }
 

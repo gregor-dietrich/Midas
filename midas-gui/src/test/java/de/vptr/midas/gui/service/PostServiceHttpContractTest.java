@@ -77,8 +77,8 @@ class PostServiceHttpContractTest extends AbstractHttpContractTest {
     }
 
     static Stream<Arguments> lookups() {
-        return Stream.of(lookup("/posts", Map.of("page", "0", "size", "20"), s -> s.getAllPosts()),
-                lookup("/posts/published", Map.of("page", "0", "size", "20"), s -> s.getPublishedPosts()),
+        return Stream.of(lookup("/posts", Map.of("page", "0", "size", "20"), s -> s.getAllPosts(null, null)),
+                lookup("/posts/published", Map.of("page", "0", "size", "20"), s -> s.getPublishedPosts(null, null)),
                 lookup("/posts/published", Map.of("page", "3", "size", "20"), s -> s.getPublishedPosts(3, 0)),
                 lookup("/posts/published",
                         Map.of("categoryPublicId", CATEGORY_ID, "startDate", "2026-01-01", "endDate", "2026-01-31",
@@ -204,7 +204,8 @@ class PostServiceHttpContractTest extends AbstractHttpContractTest {
     void anyCall_logsOutAndThrows_on401() {
         StubBackend.stub("GET", "/posts/published", 401, null);
 
-        assertThatThrownBy(() -> this.postService.getPublishedPosts()).isInstanceOf(AuthenticationException.class);
+        assertThatThrownBy(() -> this.postService.getPublishedPosts(null, null))
+                .isInstanceOf(AuthenticationException.class);
 
         verify(this.authService).logout();
         assertThat(StubBackend.requests()).hasSize(1);

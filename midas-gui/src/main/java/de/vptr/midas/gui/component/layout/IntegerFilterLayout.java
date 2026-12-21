@@ -12,11 +12,8 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 /** Layout for integer filter. */
 public class IntegerFilterLayout extends HorizontalLayout {
 
-    private static final String DEFAULT_LABEL = "Filter";
-    private static final String DEFAULT_TOOLTIP = "Filter";
     private static final String DEFAULT_WIDTH = "150px";
 
-    private final Button button;
     private final IntegerField integerField;
 
     /** Initializes IntegerFilterLayout. */
@@ -28,29 +25,14 @@ public class IntegerFilterLayout extends HorizontalLayout {
         this.integerField = new IntegerField(fieldLabel);
         this.integerField.setWidth(fieldWidth);
 
-        this.button = new FilterButton(filterAction, tooltipText);
+        final var button = new FilterButton(filterAction, tooltipText);
 
-        this.add(this.integerField, this.button);
+        this.add(this.integerField, button);
     }
 
     public IntegerFilterLayout(final ComponentEventListener<ClickEvent<Button>> filterAction, final String tooltipText,
             final String fieldLabel) {
         this(filterAction, tooltipText, fieldLabel, DEFAULT_WIDTH);
-    }
-
-    public IntegerFilterLayout(final ComponentEventListener<ClickEvent<Button>> filterAction,
-            final String tooltipText) {
-        this(filterAction, tooltipText, DEFAULT_LABEL);
-    }
-
-    public IntegerFilterLayout(final ComponentEventListener<ClickEvent<Button>> filterAction) {
-        this(filterAction, DEFAULT_TOOLTIP);
-    }
-
-    @SuppressFBWarnings(value = "EI_EXPOSE_REP",
-            justification = "Expose button intentionally so parent views can use it")
-    public Button getButton() {
-        return this.button;
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP",

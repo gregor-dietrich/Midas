@@ -57,14 +57,9 @@ public class PostCategoryDetailView extends AbstractAuthenticatedParameterView {
         LOG.infof("Resolving category for identifier: %s", LogSanitizer.sanitize(identifier));
 
         this.loadDataAsync(() -> {
-            try {
-                final var categoryId = identifier;
-                final var opt = this.categoryService.getCategoryById(categoryId);
-                if (opt.isPresent()) {
-                    return opt.get();
-                }
-            } catch (final NumberFormatException ignored) {
-                LOG.debugf("Identifier '%s' is not numeric, searching by name", LogSanitizer.sanitize(identifier));
+            final var opt = this.categoryService.getCategoryById(identifier);
+            if (opt.isPresent()) {
+                return opt.get();
             }
 
             final var allCategories = this.categoryService.getAllCategories();

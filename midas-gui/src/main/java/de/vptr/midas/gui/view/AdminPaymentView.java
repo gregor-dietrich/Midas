@@ -26,7 +26,6 @@ import de.vptr.midas.gui.dto.PaymentDto;
 import de.vptr.midas.gui.dto.PaymentResponseDto;
 import de.vptr.midas.gui.service.AccountService;
 import de.vptr.midas.gui.service.PaymentService;
-import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.UiConstants;
 
@@ -36,9 +35,6 @@ public class AdminPaymentView extends AbstractAdminEntityView<PaymentResponseDto
 
     @Inject
     transient PaymentService paymentService;
-
-    @Inject
-    transient UserService userService;
 
     @Inject
     transient AccountService accountService;

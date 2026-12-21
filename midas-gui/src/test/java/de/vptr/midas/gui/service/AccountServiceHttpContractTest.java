@@ -10,7 +10,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -106,10 +105,6 @@ class AccountServiceHttpContractTest extends AbstractHttpContractTest {
                         Map.of("page", "0", "size", "20")),
                 read("/accounts", accounts, s -> s.getAllAccounts(-3, 500).get(0).getName(), "Cash",
                         Map.of("page", "0", "size", "100")),
-                read(ACCOUNT_PATH, ACCOUNT_JSON, s -> s.getAccountById(ACCOUNT_ID).orElseThrow().getName(), "Cash",
-                        Map.of()),
-                read("/accounts/name/Cash", ACCOUNT_JSON, s -> s.getAccountByName("Cash").orElseThrow().getPublicId(),
-                        ACCOUNT_ID, Map.of()),
                 read("/accounts/user/" + USER_ID, accounts, s -> s.getAccountsByUser(USER_ID).get(0).getPublicId(),
                         ACCOUNT_ID, Map.of()),
                 read("/accounts/my", accounts, s -> s.getMyAccounts().get(0).getName(), "Cash", Map.of()),
@@ -121,14 +116,8 @@ class AccountServiceHttpContractTest extends AbstractHttpContractTest {
                         Map.of("page", "0", "size", "100")),
                 read("/accounts/search", accounts, s -> s.searchAccounts("Cash").get(0).getPublicId(), ACCOUNT_ID,
                         Map.of("query", "Cash")),
-                read(ACCOUNT_PATH + "/payments/outgoing", payments,
-                        s -> s.getOutgoingPayments(ACCOUNT_ID).get(0).getComment(), "Groceries", Map.of()),
-                read(ACCOUNT_PATH + "/payments/incoming", payments,
-                        s -> s.getIncomingPayments(ACCOUNT_ID).get(0).getAmount().toPlainString(), "42.5", Map.of()),
                 read(ACCOUNT_PATH + "/users", "[" + USER_JSON + "]",
                         s -> s.getAssociatedUsers(ACCOUNT_ID).get(0).getUsername(), "member", Map.of()),
-                read(ACCOUNT_PATH + "/balance", BALANCE_JSON, s -> s.getAccountBalance(ACCOUNT_ID).toPlainString(),
-                        "12.5", Map.of()),
                 read(MY_ACCOUNT_PATH + "/balance", BALANCE_JSON,
                         s -> s.getMyAccountBalance(ACCOUNT_ID, START, END).toPlainString(), "12.5", RANGE),
                 read(MY_ACCOUNT_PATH + "/balance", BALANCE_JSON,
@@ -146,15 +135,7 @@ class AccountServiceHttpContractTest extends AbstractHttpContractTest {
                         PAYMENT_ID, withRange("page", "2", "size", "20", "query", "groceries")),
                 read(MY_PAYMENTS_PATH, payments,
                         s -> s.getMyAccountPayments(ACCOUNT_ID, null, null, null, null, 250).get(0).getComment(),
-                        "Groceries", Map.of("page", "0", "size", "100")),
-                read("/accounts/my/payments", "{\"" + ACCOUNT_ID + "\":" + payments + "}",
-                        s -> s.getMyAccountsPayments().get(ACCOUNT_ID).get(0).getPublicId(), PAYMENT_ID, Map.of()),
-                read(MY_PAYMENTS_PATH + "/outgoing", payments,
-                        s -> s.getMyAccountOutgoingPayments(ACCOUNT_ID).get(0).getSourceAccountName(), "Bank",
-                        Map.of()),
-                read(MY_PAYMENTS_PATH + "/incoming", payments,
-                        s -> s.getMyAccountIncomingPayments(ACCOUNT_ID).get(0).getTargetAccountName(), "Cash",
-                        Map.of()));
+                        "Groceries", Map.of("page", "0", "size", "100")));
     }
 
     @ParameterizedTest(name = "GET {0} {4}")
@@ -287,23 +268,6 @@ class AccountServiceHttpContractTest extends AbstractHttpContractTest {
         assertThat(StubBackend.requests()).hasSize(1);
     }
 
-    static Stream<Arguments> notFoundLookups() {
-        return Stream.of(
-                arguments(ACCOUNT_PATH, (Function<AccountService, Optional<?>>) s -> s.getAccountById(ACCOUNT_ID)),
-                arguments("/accounts/name/Cash",
-                        (Function<AccountService, Optional<?>>) s -> s.getAccountByName("Cash")));
-    }
-
-    /** A 404 on a lookup means the account does not exist. */
-    @ParameterizedTest(name = "GET {0} -> 404")
-    @MethodSource("notFoundLookups")
-    void notFoundLookup_returnsEmpty(final String suffix, final Function<AccountService, Optional<?>> call) {
-        StubBackend.stub("GET", suffix, 404, ACCOUNT_NOT_FOUND_JSON);
-
-        assertThat(call.apply(this.accountService)).isEmpty();
-        assertThat(StubBackend.requests()).hasSize(1);
-    }
-
     static Stream<Arguments> notFoundWrites() {
         return Stream.of(arguments(ACCOUNT_PATH, (Consumer<AccountService>) s -> s.deleteAccount(ACCOUNT_ID)),
                 arguments(MEMBER_PATH, (Consumer<AccountService>) s -> s.removeUserFromAccount(ACCOUNT_ID, USER_ID)),
@@ -356,11 +320,11 @@ class AccountServiceHttpContractTest extends AbstractHttpContractTest {
     @ParameterizedTest(name = "body: {0}")
     @NullSource
     @ValueSource(strings = "{}")
-    void getAccountBalance_rejectsPayloadWithoutBalance(@Nullable final String body) {
-        StubBackend.stub("GET", ACCOUNT_PATH + "/balance", 200, body);
+    void getMyAccountBalance_rejectsPayloadWithoutBalance(@Nullable final String body) {
+        StubBackend.stub("GET", MY_ACCOUNT_PATH + "/balance", 200, body);
 
-        assertThatThrownBy(() -> this.accountService.getAccountBalance(ACCOUNT_ID)).isInstanceOf(ServiceException.class)
-                .hasMessage("Malformed balance payload: missing balance");
+        assertThatThrownBy(() -> this.accountService.getMyAccountBalance(ACCOUNT_ID, null, null))
+                .isInstanceOf(ServiceException.class).hasMessage("Malformed balance payload: missing balance");
     }
 
     /**
@@ -368,11 +332,12 @@ class AccountServiceHttpContractTest extends AbstractHttpContractTest {
      * the 200, so it surfaces as the generic failure rather than as a raw exception.
      */
     @Test
-    void getAccountBalance_reportsGenericFailure_forPayloadThatIsNotJson() {
-        StubBackend.stub("GET", ACCOUNT_PATH + "/balance", 200, "not-json");
+    void getMyAccountBalance_reportsGenericFailure_forPayloadThatIsNotJson() {
+        StubBackend.stub("GET", MY_ACCOUNT_PATH + "/balance", 200, "not-json");
 
-        assertThatThrownBy(() -> this.accountService.getAccountBalance(ACCOUNT_ID)).isInstanceOf(ServiceException.class)
-                .hasMessage(GENERIC_FAILURE).hasRootCauseInstanceOf(JsonProcessingException.class);
+        assertThatThrownBy(() -> this.accountService.getMyAccountBalance(ACCOUNT_ID, null, null))
+                .isInstanceOf(ServiceException.class).hasMessage(GENERIC_FAILURE)
+                .hasRootCauseInstanceOf(JsonProcessingException.class);
         // A body that does not parse is not a connection failure, so it is not retried.
         assertThat(StubBackend.requests()).hasSize(1);
     }

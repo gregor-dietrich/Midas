@@ -9,3 +9,52 @@ react-router = "7.15.0"
 # The namespace make release publishes to; docker-compose.yml builds its images (pull_policy: build) and tags them through ${REVISION}.
 [pins]
 first-party = ["docker.io/gregordietrich"]
+
+# Methods no production code calls, kept on purpose.
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.api.filter.RateLimitFilter#setRoutingContextInstanceForTest(jakarta.enterprise.inject.Instance)"
+reason = "test seam: RateLimitFilterClientKeyTest sets the request through it"
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.api.service.UserRankService#createRank(de.vptr.midas.api.dto.UserRankDto)"
+reason = 'tests only: no caller argument, so it applies no privilege ceiling (AGENTS.md, "Privilege ceiling")'
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.api.service.UserRankService#deleteRank(java.lang.String)"
+reason = 'tests only: no caller argument, so it applies no privilege ceiling (AGENTS.md, "Privilege ceiling")'
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.api.service.UserRankService#patchRank(java.lang.String,de.vptr.midas.api.dto.UserRankDto)"
+reason = 'tests only: no caller argument, so it applies no privilege ceiling (AGENTS.md, "Privilege ceiling")'
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.api.service.UserRankService#updateRank(java.lang.String,de.vptr.midas.api.dto.UserRankDto)"
+reason = 'tests only: no caller argument, so it applies no privilege ceiling (AGENTS.md, "Privilege ceiling")'
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.api.service.UserService#deleteUser(java.lang.String)"
+reason = 'tests only: no caller argument, so it applies no privilege ceiling (AGENTS.md, "Privilege ceiling")'
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.api.service.UserService#patchUser(java.lang.String,de.vptr.midas.api.dto.UserDto)"
+reason = 'tests only: no caller argument, so it applies no privilege ceiling (AGENTS.md, "Privilege ceiling")'
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.api.service.UserService#updateUser(java.lang.String,de.vptr.midas.api.dto.UserDto)"
+reason = 'tests only: no caller argument, so it applies no privilege ceiling (AGENTS.md, "Privilege ceiling")'
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.gui.component.layout.AsyncSearchLayout#getClearButton()"
+reason = "test seam: AsyncSearchLayoutTest checks the layout through it"
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.gui.component.layout.AsyncSearchLayout#getSearchButton()"
+reason = "test seam: AsyncSearchLayoutTest checks the layout through it"
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.gui.component.layout.AsyncSearchLayout#getTextfield()"
+reason = "test seam: AsyncSearchLayoutTest checks the layout through it"
+
+[[java.unused-methods.accepted]]
+method = "de.vptr.midas.gui.service.SessionAuthorizationStore#storedSessionCount()"
+reason = "test seam: SessionAuthorizationStoreTest checks through it that expired sessions leave the store"

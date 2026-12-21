@@ -178,18 +178,4 @@ class ThemeServiceTest {
         // Then
         assertThat(result).isEqualTo(Theme.LIGHT);
     }
-
-    @Test
-    void themeEnum_shouldHaveCorrectDisplayNames() {
-        assertThat(Theme.LIGHT.getDisplayName()).isEqualTo("Light");
-        assertThat(Theme.DARK.getDisplayName()).isEqualTo("Dark");
-        assertThat(Theme.SYSTEM.getDisplayName()).isEqualTo("System");
-    }
-
-    @Test
-    void themeEnum_shouldHaveCorrectThemeVariants() {
-        assertThat(Theme.LIGHT.getThemeVariant()).isNull();
-        assertThat(Theme.DARK.getThemeVariant()).isEqualTo("dark");
-        assertThat(Theme.SYSTEM.getThemeVariant()).isNull();
-    }
 }

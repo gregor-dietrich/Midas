@@ -14,7 +14,6 @@ import org.jboss.logging.Logger;
 import de.vptr.midas.gui.client.PostCommentClient;
 import de.vptr.midas.gui.dto.PostCommentDto;
 import de.vptr.midas.gui.dto.PostCommentResponseDto;
-import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.util.LogSanitizer;
 import de.vptr.midas.gui.util.PaginationParamUtil;
 import de.vptr.midas.gui.util.ServiceHelper;
@@ -66,19 +65,6 @@ public class PostCommentService {
         LOG.debugf("Searching comments with query: %s", LogSanitizer.sanitize(query));
         return ServiceHelper.execute(() -> this.commentClient.searchComments(query), this.authService, LOG,
                 "searching comments");
-    }
-
-    /** Returns the comment by id. */
-    public PostCommentDto getCommentById(final String id) {
-        LOG.infof("Getting comment by id: %s", LogSanitizer.sanitize(id));
-        final var comment =
-                PostCommentDto
-                        .from(ServiceHelper
-                                .executeOptional(() -> this.commentClient.getComment(id), this.authService, LOG,
-                                        "getting comment " + id)
-                                .orElseThrow(() -> new ServiceException("Comment not found")));
-        LOG.infof("Successfully retrieved comment: %s", LogSanitizer.sanitize(id));
-        return comment;
     }
 
     /** Creates a new comment. */

@@ -37,7 +37,7 @@
         <module name="RegexpSinglelineJava">
             <property name="id" value="RegexpSinglelineJava.JoinFetchCollection" />
             <property name="format"
-                value="(?i)JOIN\s+FETCH\s+\w+\.(userAccountMetas|outgoingPayments|incomingPayments|userGroupMetas|children|comments|posts|users)\b" />
+                value="(?i)JOIN\s+FETCH\s+\w+\.(userAccountMetas)\b" />
             <property name="ignoreComments" value="true" />
             <property name="message"
                 value="JOIN FETCH on a collection cannot coexist with pagination (HHH000104, in-memory paging). Use @BatchSize, a second 'WHERE id IN :ids' query, or drop the JOIN FETCH." />

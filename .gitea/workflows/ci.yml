@@ -62,7 +62,7 @@ jobs:
           git config --global http.https://git.vptr.de/.extraHeader \
             "Authorization: Basic $(printf 'ci:%s' "$DEVKIT_TOKEN" | base64 -w0)"
           ./devkitw path
-      - run: make lint-repo
+      - run: make lint # also runs checks that make install and make test leave out
       - run: make install
       - run: make test
 

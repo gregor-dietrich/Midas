@@ -30,12 +30,8 @@ public class PostCategoryResponseDto {
     @Nullable
     public LocalDateTime lastEdit;
 
-    public PostCategoryResponseDto() {
-        // Default constructor for Jackson
-    }
-
     /**
-     * Creates a new instance with pre-computed counts (avoids lazy-loading collections).
+     * Creates a new instance with pre-computed counts.
      */
     public PostCategoryResponseDto(final PostCategoryEntity entity, final int childrenCount,
             @Nullable final List<String> childrenPublicIds, final int postsCount) {

@@ -276,7 +276,7 @@ class PostServiceTest extends AbstractIntegrationTest {
                 this.testCategoryPublicId);
         this.postService.createPost(newPost, Objects.requireNonNull(this.testUser.username));
 
-        final var userPosts = this.postService.findByUserPublicId(this.testUserPublicId);
+        final var userPosts = this.postService.findByUserPublicId(this.testUserPublicId, 0, 20);
 
         assertNotNull(userPosts);
         assertFalse(userPosts.isEmpty());
@@ -290,7 +290,7 @@ class PostServiceTest extends AbstractIntegrationTest {
                 this.testCategoryPublicId);
         this.postService.createPost(newPost, Objects.requireNonNull(this.testUser.username));
 
-        final var categoryPosts = this.postService.findByCategoryPublicId(this.testCategoryPublicId);
+        final var categoryPosts = this.postService.findByCategoryPublicId(this.testCategoryPublicId, 0, 20);
 
         assertNotNull(categoryPosts);
         assertFalse(categoryPosts.isEmpty());
@@ -513,7 +513,6 @@ class PostServiceTest extends AbstractIntegrationTest {
         this.postService.createPost(dto, Objects.requireNonNull(this.testUser.username));
 
         assertFalse(this.postService.findByUserPublicId(this.testUserPublicId, 0, 5).isEmpty());
-        assertFalse(this.postService.findPublishedByUserPublicId(this.testUserPublicId).isEmpty());
         assertFalse(this.postService.findPublishedByUserPublicId(this.testUserPublicId, 0, 5).isEmpty());
         assertFalse(this.postService.findByCategoryPublicId(this.testCategoryPublicId, 0, 5).isEmpty());
     }
