@@ -25,6 +25,9 @@
 
     <openapi-generator-plugin.version>7.26.0</openapi-generator-plugin.version>
     <nullaway.annotated.packages>de.vptr.midas.gui</nullaway.annotated.packages>
+    <!-- Off: there are no React views here, and Vaadin's React integration installs commercially licensed packages
+    and Highcharts. Changing it needs make regen-lockfile. -->
+    <vaadin.react.enable>false</vaadin.react.enable>
 
     <assertj.version>3.27.7</assertj.version>
     <line-awesome.version>2.1.0</line-awesome.version>

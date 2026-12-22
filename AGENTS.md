@@ -150,7 +150,7 @@ The project enforces very strict quality gates:
 - **Frontend pins**: devkit's `check_frontend_deps.py` verifies the `@vaadin/*`
   versions in the committed `midas-gui/package.json`, `pnpm-lock.yaml` and
   `pnpm-workspace.yaml` against Vaadin's own version manifest for the pinned
-  `${vaadin.version}`, plus the security minimums in `devkit.toml`'s
+  `${vaadin.version}`, plus any security minimums in `devkit.toml`'s
   `[frontend.min-pins]`, and fails on a `package-lock.json`. It checks no other
   package's version. Runs as part of `make lint` and `make install`.
 - **Minimum release age**: `midas-gui/pnpm-workspace.yaml` sets
@@ -174,6 +174,15 @@ The project enforces very strict quality gates:
   CI's audit job installs. Each comes from the configured npm registry, and
   Vaadin's is the program that enforces the lockfile's hashes and the release
   age. Reopen it if Vaadin or devkit offers a way to verify one.
+- **Vaadin's React integration stays off** (`vaadin.react.enable` at `false` in
+  `midas-gui/pom.xml`): at its default, `true`, every install brings in
+  commercially licensed `@vaadin` packages and Highcharts. Accepted risk: no gate
+  refuses them; only the lockfile's diff shows one that returns. Add no React
+  view and no `ReactAdapterComponent`: a client-side component is a web
+  component, such as `balance-chart.ts`. `react` itself stays in
+  `pnpm-lock.yaml`, as a peer dependency of two of Vaadin's dev dependencies.
+  Set the property only in the pom, never on one command line: a build with the
+  other value rewrites the frontend files.
 - **Frontend installs use pnpm's frozen lockfile** (`vaadin.ci.build`, defaulting
   to `true` in `devkit-vaadin-parent`): an install takes exactly what
   `pnpm-lock.yaml` records and fails when `package.json` or the `overrides` in
@@ -187,7 +196,7 @@ The project enforces very strict quality gates:
   The script recreates them from scratch: pnpm does not read the npm lockfile
   Vaadin ships, so it resolves every range afresh under the release age, and any
   package can move. Its build already runs the new versions, before that review,
-  and the `@vaadin/*` packages that no override covers stay unchecked until
+  and any `@vaadin/*` package that no override covers stays unchecked until
   `make lint`. A security minimum goes in an `@NpmPackage` pin plus
   `[frontend.min-pins]`. Dev mode's runtime dev server has no frozen option and
   runs a plain `pnpm install`, which leaves an in-sync lockfile unchanged.
@@ -228,9 +237,9 @@ The poms keep only the project's own values, as devkit's contract
 (`.devkit/docs/contract.md`, "Parent POM") defines them: overrides of the
 parent's properties in the root pom (`pmd.extraAssertMethodNames` names the test
 helpers PMD counts as assertions), `nullaway.annotated.packages` and JaCoCo's
-`<excludes>` in each module, and midas-gui's `error-prone.extra.args`,
-Checkstyle `<sourceDirectories>` and PMD `<excludeRoots>` that keep its
-generated sources out of those gates.
+`<excludes>` in each module, and midas-gui's `vaadin.react.enable` and its
+`error-prone.extra.args`, Checkstyle `<sourceDirectories>` and PMD
+`<excludeRoots>` that keep its generated sources out of those gates.
 Never define one of the parent's `*.version` properties (pass
 `-D<name>=<version>` on the command line to try another tool version), and never
 redeclare `maven-compiler-plugin`'s `<compilerArgs>` or

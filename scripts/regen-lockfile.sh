@@ -2,8 +2,8 @@
 
 # Recreates the committed frontend manifest (package.json, pnpm-lock.yaml and pnpm-workspace.yaml) from
 # scratch at the pinned Vaadin version, for when the build's frozen-lockfile install refuses a
-# package.json, or overrides in pnpm-workspace.yaml, that no longer match the lockfile (a Vaadin bump,
-# an @NpmPackage change).
+# package.json, or overrides in pnpm-workspace.yaml, that no longer match the lockfile (e.g. a Vaadin
+# bump, an @NpmPackage change).
 #
 # Why deletion first: Vaadin only updates an existing manifest, and updating keeps stale "overrides"
 # entries. pnpm does not read the npm lockfile Vaadin ships, so it resolves every range afresh, under

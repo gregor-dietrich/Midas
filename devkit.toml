@@ -3,8 +3,8 @@ url = "ssh://git@git.vptr.de:222/gregor/devkit.git"
 version = "v0.15.0"
 commit = "001b52129f886bccde80d365687a1d501633ad1a"
 
+# Security minimums for npm packages: none at present, but the pin check needs the table.
 [frontend.min-pins]
-react-router = "7.15.0"
 
 # The namespace make release publishes to; docker-compose.yml builds its images (pull_policy: build) and tags them through ${REVISION}.
 [pins]
