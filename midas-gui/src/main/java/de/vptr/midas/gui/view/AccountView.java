@@ -2,7 +2,6 @@ package de.vptr.midas.gui.view;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -52,7 +51,6 @@ public class AccountView extends AbstractAsyncDataView implements BeforeEnterObs
     @Nullable
     private DatePicker endDatePicker;
 
-    private List<AccountResponseDto> accountsList = new ArrayList<>();
     private boolean initialized = false;
 
     public AccountView() {
@@ -83,9 +81,8 @@ public class AccountView extends AbstractAsyncDataView implements BeforeEnterObs
 
         this.loadDataAsync(() -> this.accountService.getMyAccountsWithBalances(start, end), accounts -> {
             LOG.infof("Successfully loaded %s accounts with balances", accounts.size());
-            this.accountsList = accounts;
-            Objects.requireNonNull(this.grid).setItems(this.accountsList);
-            this.updateTotalBalance();
+            Objects.requireNonNull(this.grid).setItems(accounts);
+            this.updateTotalBalance(accounts);
         }, throwable -> {
             LOG.error("Error in async account loading", throwable);
             MidasErrorHandler.handleInUiContext(throwable);
@@ -180,13 +177,13 @@ public class AccountView extends AbstractAsyncDataView implements BeforeEnterObs
         return Boolean.TRUE.equals(account.getIsNegative()) ? raw.negate() : raw;
     }
 
-    private void updateTotalBalance() {
+    private void updateTotalBalance(final List<AccountResponseDto> accounts) {
         final var label = this.totalBalanceLabel;
         if (label == null) {
             return;
         }
         final BigDecimal totalBalance =
-                this.accountsList.stream().map(this::effectiveBalance).reduce(BigDecimal.ZERO, BigDecimal::add);
+                accounts.stream().map(this::effectiveBalance).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         label.setText(String.format("Total Balance: € %.2f", totalBalance));
 

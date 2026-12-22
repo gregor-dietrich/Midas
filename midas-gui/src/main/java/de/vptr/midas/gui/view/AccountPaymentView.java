@@ -84,7 +84,7 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
     @Nullable
     private String searchQuery; // Current free-text filter, applied server-side
     @Nullable
-    private List<AccountResponseDto> userAccounts; // Store user's accessible accounts
+    private transient List<AccountResponseDto> userAccounts; // Store user's accessible accounts
     private final Set<String> accessibleAccountIds = new HashSet<>();
 
     @Nullable

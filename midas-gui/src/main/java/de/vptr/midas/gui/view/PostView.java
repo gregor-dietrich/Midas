@@ -2,7 +2,6 @@ package de.vptr.midas.gui.view;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Objects;
 
 import jakarta.annotation.Nullable;
@@ -59,9 +58,6 @@ public class PostView extends AbstractAsyncDataView implements BeforeEnterObserv
     private DatePicker endDatePicker;
     @Nullable
     private String searchQuery; // Current free-text filter, applied server-side
-
-    @Nullable
-    private List<PostCategoryResponseDto> availableCategories;
 
     /** Initializes PostView. */
     public PostView() {
@@ -211,11 +207,9 @@ public class PostView extends AbstractAsyncDataView implements BeforeEnterObserv
 
         this.loadDataAsync(() -> this.postCategoryService.getRootCategories(), categories -> {
             LOG.infof("Successfully loaded %s categories", categories.size());
-            this.availableCategories = categories;
-            Objects.requireNonNull(this.categoryFilter).setItems(this.availableCategories);
+            Objects.requireNonNull(this.categoryFilter).setItems(categories);
         }, throwable -> {
             LOG.error("Error loading categories", throwable);
-            this.availableCategories = List.of();
             MidasErrorHandler.handleInUiContext(throwable);
         }, CATEGORY_LOAD_TIMEOUT_SECONDS);
     }

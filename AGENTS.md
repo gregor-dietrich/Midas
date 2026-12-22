@@ -31,8 +31,9 @@ target.
 - **pnpm 10.5+**, only for `make audit` (see Security below); the frontend build
   fetches its own
 - **curl**, **tar** and **sha256sum** or **shasum** (devkit downloads its
-  pinned Maven on the first target that runs Maven, and gitleaks and markdownlint
-  on the first `make lint`, which needs network access)
+  pinned Maven on the first target that runs Maven, gitleaks and markdownlint on
+  the first `make lint`, and osv-scanner and the OSV database for `make audit`,
+  which needs network access)
 - **ssh-keygen** (OpenSSH 8.1+; `devkitw` verifies the devkit release's
   signature)
 - **Docker** (for tests and production deployment)
@@ -41,7 +42,8 @@ target.
 
 ### Common Commands
 
-- `make audit`: Run OWASP dependency-check (see Security below for its needs).
+- `make audit`: Check the dependencies against OSV and the NVD (see Security
+  below for its needs).
 - `make install`: Run `make check`, then `mvn clean install -DskipTests` for
   both modules.
 - `make build`: Verify environment, package applications, and build Docker
@@ -116,9 +118,12 @@ The project enforces very strict quality gates:
   `post-integration-test` so it includes `*IT` coverage; surefire and failsafe
   append to the same `target/jacoco.exec`, and a report generated at `test`
   would silently omit every integration test.
-- **Security**: OWASP Dependency Check via `make audit`: one run over both
-  modules, one report in the root `target/`. It fails on every finding, whatever
-  its CVSS score; false positives go in the root
+- **Security**: `make audit` checks both modules' Maven dependencies against the
+  OSV database, whose findings appear only in its output, then runs OWASP
+  dependency-check, with one report in the root `target/`. It fails on every
+  finding, whatever its CVSS score. An OSV finding is accepted with a
+  `[[java.audit.accepted]]` entry in `devkit.toml` (`package`, `id`, `reason`);
+  a false positive only dependency-check reports goes in the root
   `dependency-check-suppression.xml`, pinned to the exact package version. It is
   deliberately not bound to a lifecycle phase, so `make test` does not depend on
   the network, an NVD API key or a clean CVE feed; CI runs it as its own `audit`
@@ -127,7 +132,10 @@ The project enforces very strict quality gates:
   `.env.build` (not `.env`, which docker-compose reads); without a key it fails
   rather than running slowly (gregor/devkit#11). It also needs pnpm 10.5 or
   later on `PATH`: dependency-check runs `pnpm audit` on `pnpm-lock.yaml`, and
-  older releases reject this project's `pnpm-workspace.yaml`.
+  older releases reject this project's `pnpm-workspace.yaml`. Without network
+  access to `github.com` (osv-scanner, on first use) and
+  `osv-vulnerabilities.storage.googleapis.com` (the database, on every run) it
+  fails before dependency-check runs.
   Accepted risk: CI's audit job installs no frontend package, so
   dependency-check matches none of them against the NVD; only `pnpm audit`
   checks them, against the npm registry's advisories (gregor/devkit#439). Reopen
@@ -345,10 +353,9 @@ commit and run both again, until a final pass succeeds.
   them. One shape is left to devkit's `lint-pins` alone: a `FROM` keyword
   split by a line continuation after the pinned one (`FR\` + `OM <image>`),
   which BuildKit builds from and `lint-pins` refuses as a continued line.
-  Nothing re-tests that refusal, so re-check it when bumping devkit. Renovate
-  proposes a version bump in one PR for all four, and a new digest under the
-  same tag (Temurin pushes its version tags again) in one PR per tag. It
-  resolves each tag on its own: while only one distribution has the new
+  Renovate proposes a version bump in one PR for all four, and a new digest
+  under the same tag (Temurin pushes its version tags again) in one PR per tag.
+  It resolves each tag on its own: while only one distribution has the new
   version, the pin tests fail that PR; wait for the other tag, or set it by
   hand. The Alpine tag keeps its release number (`-jre-alpine-3.24`, see
   `renovate.json` below).

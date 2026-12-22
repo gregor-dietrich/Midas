@@ -45,7 +45,7 @@ public class AdminPaymentView extends AbstractAdminEntityView<PaymentResponseDto
     @Nullable
     private AdminPaymentDialog paymentDialog;
     @Nullable
-    private List<AccountResponseDto> availableAccounts;
+    private transient List<AccountResponseDto> availableAccounts;
 
     @Override
     protected void onBeforeEnterAuthenticated() {

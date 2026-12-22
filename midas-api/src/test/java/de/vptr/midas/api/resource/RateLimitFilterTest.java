@@ -187,6 +187,8 @@ class RateLimitFilterTest {
         assertRateLimit(null, path, method, message);
     }
 
+    // Quarkus instantiates the profile through its public constructor.
+    @SuppressWarnings("PMD.PublicMemberInNonPublicType")
     public static class RateLimitTestProfile implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {

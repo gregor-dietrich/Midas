@@ -38,7 +38,7 @@ public abstract class AbstractPostCategoryBaseView extends AbstractAsyncDataView
     @Nullable
     protected TreeGrid<PostCategoryResponseDto> treeGrid;
     @Nullable
-    protected List<PostCategoryResponseDto> allCategories;
+    protected transient List<PostCategoryResponseDto> allCategories;
 
     protected AbstractPostCategoryBaseView() {
         this.setSizeFull();

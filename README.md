@@ -28,8 +28,9 @@ midas/
   Markdown gate
 - pnpm 10.5 (or later), only for `make audit`; the frontend build fetches its own
 - curl, tar and sha256sum or shasum: devkit downloads its pinned Maven on the
-  first target that runs Maven, and gitleaks and markdownlint on the first `make
-  lint`, which needs network access
+  first target that runs Maven, gitleaks and markdownlint on the first `make
+  lint`, and osv-scanner and the OSV database for `make audit`, which needs
+  network access
 - ssh-keygen (OpenSSH 8.1 or later): `devkitw` verifies the signature of the
   devkit release it fetches
 - Docker: [Download (Docker Engine)](https://docs.docker.com/engine/install/) or
@@ -82,7 +83,7 @@ ONLY=midas-api` (or `midas-gui`) limits it to one. The shared targets come from
 devkit, pinned in `devkit.toml`; `make help` prints this list:
 
 ```shell
-make audit           # Run OWASP dependency-check (NVD_API_KEY or .env.build)
+make audit           # Check the dependencies against OSV and the NVD (NVD_API_KEY or .env.build)
 make branch          # create or reset a git branch from a source (prompts for names and pushes)
 make build           # mvn package, docker buildx (ONLY=<module> limits it to one)
 make check           # verify the local environment
@@ -100,7 +101,7 @@ make help            # list the available targets
 make hooks           # install the git hooks (pre-commit: lint-repo; pre-push: lint-repo and test) and configure blame.ignoreRevsFile when .git-blame-ignore-revs exists
 make install         # make check, then mvn clean install -DskipTests
 make kill            # Stop this project's Quarkus/Maven JVMs and its docker compose services
-make lint            # Run lint-repo, then the quality-gate plugins and the frontend pin check
+make lint            # Run lint-repo, then the quality-gate plugins, the frontend pin check, the tool-named annotation check and the unused-method check
 make lint-decisions  # check docs/decisions.md's entry format, when the project keeps one
 make lint-devkitw    # check that ./devkitw is not older than the pinned devkit's
 make lint-md         # check Markdown with markdownlint (needs node and npm)

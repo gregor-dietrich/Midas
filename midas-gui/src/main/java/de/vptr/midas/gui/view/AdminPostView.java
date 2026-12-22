@@ -58,7 +58,7 @@ public class AdminPostView extends AbstractAdminEntityView<PostResponseDto> {
     @Nullable
     private AdminPostCommentPanel commentPanel;
     @Nullable
-    private List<PostCategoryResponseDto> availableCategories;
+    private transient List<PostCategoryResponseDto> availableCategories;
 
     @Override
     protected void onBeforeEnterAuthenticated() {

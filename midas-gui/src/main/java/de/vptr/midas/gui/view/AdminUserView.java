@@ -41,7 +41,7 @@ public class AdminUserView extends AbstractAdminEntityView<UserResponseDto> {
     @Nullable
     private AdminUserDialog userDialog;
     @Nullable
-    private List<UserRankResponseDto> availableRanks;
+    private transient List<UserRankResponseDto> availableRanks;
 
     @Override
     protected void onBeforeEnterAuthenticated() {

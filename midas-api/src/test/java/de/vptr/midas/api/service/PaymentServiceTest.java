@@ -527,7 +527,7 @@ class PaymentServiceTest extends AbstractIntegrationTest {
         dto.amount = BigDecimal.ZERO;
         final var created = this.paymentService.createPayment(dto, Objects.requireNonNull(this.testUser.username));
         assertNotNull(created);
-        assertEquals(BigDecimal.ZERO.compareTo(created.amount), 0);
+        assertEquals(0, BigDecimal.ZERO.compareTo(created.amount));
     }
 
     @Test
