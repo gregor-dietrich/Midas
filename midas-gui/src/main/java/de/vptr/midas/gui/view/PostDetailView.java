@@ -28,6 +28,7 @@ import de.vptr.midas.gui.dto.PostResponseDto;
 import de.vptr.midas.gui.service.Broadcaster;
 import de.vptr.midas.gui.service.PostCommentService;
 import de.vptr.midas.gui.service.PostService;
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.LogSanitizer;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.NotificationUtil;
@@ -57,8 +58,8 @@ public class PostDetailView extends AbstractAuthenticatedParameterView {
 
     private final VerticalLayout commentsContainer = new VerticalLayout();
 
-    private int startedCommentLoads;
-    private int shownCommentLoad;
+    private final LoadOrder postLoads = new LoadOrder();
+    private final LoadOrder commentLoads = new LoadOrder();
 
     @Override
     protected void onAttach(final AttachEvent attachEvent) {
@@ -96,10 +97,11 @@ public class PostDetailView extends AbstractAuthenticatedParameterView {
         }
 
         this.removeAll();
-        // The router reuses this view for another post: drop the previous one's comments, those still loading included.
+        // The router reuses this view for another post: drop the previous one's comments and all running loads.
         this.currentPostId = null;
         this.commentsContainer.removeAll();
-        this.shownCommentLoad = this.startedCommentLoads;
+        this.postLoads.overtakeAll();
+        this.commentLoads.overtakeAll();
         this.loadPostAsync();
     }
 
@@ -107,10 +109,10 @@ public class PostDetailView extends AbstractAuthenticatedParameterView {
         final var idStr = Objects.requireNonNull(this.identifier);
         LOG.infof("Loading post with identifier: %s", LogSanitizer.sanitize(idStr));
 
-        this.loadDataAsync(() -> this.resolvePost(idStr), this::onPostLoaded, throwable -> {
+        this.loadLatestAsync(this.postLoads, () -> this.resolvePost(idStr), this::onPostLoaded, throwable -> {
             LOG.errorf(throwable, "Error loading post: %s", LogSanitizer.sanitize(throwable.getMessage()));
             MidasErrorHandler.handleInUiContext(throwable);
-        }, 30);
+        });
     }
 
     @Nullable
@@ -142,7 +144,7 @@ public class PostDetailView extends AbstractAuthenticatedParameterView {
         this.buildPostContent(post);
         final var postId = post.getPublicId();
         if (postId != null) {
-            this.loadCommentsAsync(postId); // ensure uses loadDataAsync
+            this.loadCommentsAsync(postId);
         }
     }
 
@@ -180,18 +182,8 @@ public class PostDetailView extends AbstractAuthenticatedParameterView {
     private void loadCommentsAsync(final String postId) {
         LOG.infof("Loading comments for post: %s", LogSanitizer.sanitize(postId));
 
-        final int load = ++this.startedCommentLoads;
-        this.loadDataAsync(() -> this.postCommentService.getCommentsByPost(postId), comments -> {
-            // Loads can overlap: an older one that finishes last must not replace the newer list, or report an error.
-            if (load > this.shownCommentLoad) {
-                this.shownCommentLoad = load;
-                this.buildCommentsSection(comments);
-            }
-        }, throwable -> {
-            if (load > this.shownCommentLoad) {
-                this.handleCommentLoadError(throwable);
-            }
-        }, 15);
+        this.loadLatestAsync(this.commentLoads, () -> this.postCommentService.getCommentsByPost(postId),
+                this::buildCommentsSection, this::handleCommentLoadError, 15);
     }
 
     void handleCommentLoadError(final Throwable throwable) {

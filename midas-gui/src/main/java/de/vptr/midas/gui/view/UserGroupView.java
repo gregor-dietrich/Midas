@@ -1,6 +1,5 @@
 package de.vptr.midas.gui.view;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -25,8 +24,8 @@ import de.vptr.midas.gui.dto.UserGroupResponseDto;
 import de.vptr.midas.gui.dto.UserResponseDto;
 import de.vptr.midas.gui.service.UserGroupService;
 import de.vptr.midas.gui.service.UserService;
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.LogSanitizer;
-import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.UiConstants;
 
 /** View for browsing and searching user groups. */
@@ -48,8 +47,7 @@ public class UserGroupView extends AbstractAsyncDataView implements BeforeEnterO
     @Nullable
     private AsyncSearchLayout searchLayout;
 
-    @Nullable
-    private String currentUserId;
+    private final LoadOrder groupLoads = new LoadOrder();
 
     /** Initializes UserGroupView. */
     public UserGroupView() {
@@ -115,27 +113,29 @@ public class UserGroupView extends AbstractAsyncDataView implements BeforeEnterO
     private void loadGroupsAsync() {
         LOG.info("Starting async group loading");
 
-        this.loadDataAsync(() -> {
+        this.loadLatestAsync(this.groupLoads, () -> {
             LOG.info("Making REST calls to load groups and current user");
-            final var currentUser = this.userService.getCurrentUser().orElse(null);
-            final var allGroups = this.groupService.getAllGroups(0, UiConstants.DEFAULT_PAGE_SIZE);
-
-            List<UserGroupResponseDto> myGroups = Collections.emptyList();
-            if (currentUser != null) {
-                myGroups = this.groupService.getGroupsByUser(Objects.requireNonNull(currentUser.getPublicId()));
-            }
-
-            return new GroupLoadResult(allGroups, myGroups, currentUser);
+            return new GroupLoadResult(this.groupService.getAllGroups(0, UiConstants.DEFAULT_PAGE_SIZE),
+                    this.loadMyGroups());
         }, result -> {
-            LOG.infof("Successfully loaded %s total groups, %s user groups", result.allGroups.size(),
-                    result.myGroups.size());
+            LOG.infof("Successfully loaded %s total groups, %s user groups", result.allGroups().size(),
+                    result.myGroups().size());
 
-            if (result.currentUser != null) {
-                this.currentUserId = result.currentUser.getPublicId();
-            }
-
-            this.updateGrids(result.allGroups, result.myGroups);
+            this.updateGrids(result.allGroups(), result.myGroups());
         });
+    }
+
+    /** The user's own groups; none for a rank the API does not let read them, which may still search. */
+    private List<UserGroupResponseDto> loadMyGroups() {
+        return this.userService.getCurrentUser().filter(UserGroupView::mayReadGroups)
+                .map(user -> this.groupService.getGroupsByUser(Objects.requireNonNull(user.getPublicId())))
+                .orElseGet(List::of);
+    }
+
+    private static boolean mayReadGroups(final UserResponseDto user) {
+        final var rank = user.getRank();
+        return rank != null
+                && (Boolean.TRUE.equals(rank.getUserGroupEdit()) || Boolean.TRUE.equals(rank.getUserGroupDelete()));
     }
 
     private void updateGrids(final List<UserGroupResponseDto> allGroups, final List<UserGroupResponseDto> myGroups) {
@@ -153,50 +153,22 @@ public class UserGroupView extends AbstractAsyncDataView implements BeforeEnterO
         sl.setSearching(true);
         LOG.infof("Starting async group search with query: %s", LogSanitizer.sanitize(query));
 
-        final String capturedUserId = this.currentUserId;
-
-        this.loadDataAsync(() -> {
+        this.searchLatestAsync(this.groupLoads, () -> {
             LOG.info("Making REST call to search groups");
-            final var searchResults = this.groupService.searchGroups(query);
-
-            List<UserGroupResponseDto> myGroups = Collections.emptyList();
-            if (capturedUserId != null) {
-                myGroups = this.groupService.getGroupsByUser(capturedUserId);
-            }
-
-            return new GroupLoadResult(searchResults, myGroups, null);
+            return new GroupLoadResult(this.groupService.searchGroups(query), this.loadMyGroups());
         }, result -> {
-            sl.setSearching(false);
-            LOG.infof("Successfully found %s groups matching query", result.allGroups.size());
+            LOG.infof("Successfully found %s groups matching query", result.allGroups().size());
 
             final Set<String> myGroupIds =
-                    result.myGroups.stream().map(UserGroupResponseDto::getPublicId).collect(Collectors.toSet());
+                    result.myGroups().stream().map(UserGroupResponseDto::getPublicId).collect(Collectors.toSet());
 
             final var myResults =
-                    result.allGroups.stream().filter(group -> myGroupIds.contains(group.getPublicId())).toList();
+                    result.allGroups().stream().filter(group -> myGroupIds.contains(group.getPublicId())).toList();
 
-            final var otherResults =
-                    result.allGroups.stream().filter(group -> !myGroupIds.contains(group.getPublicId())).toList();
-
-            Objects.requireNonNull(this.myGroupsGrid).setItems(myResults);
-            Objects.requireNonNull(this.otherGroupsGrid).setItems(otherResults);
-        }, throwable -> {
-            sl.setSearching(false);
-            MidasErrorHandler.handleInUiContext(throwable);
-        });
+            this.updateGrids(result.allGroups(), myResults);
+        }, () -> sl.setSearching(false));
     }
 
-    private static class GroupLoadResult {
-        final List<UserGroupResponseDto> allGroups;
-        final List<UserGroupResponseDto> myGroups;
-        @Nullable
-        final UserResponseDto currentUser;
-
-        GroupLoadResult(final List<UserGroupResponseDto> allGroups, final List<UserGroupResponseDto> myGroups,
-                @Nullable final UserResponseDto currentUser) {
-            this.allGroups = allGroups;
-            this.myGroups = myGroups;
-            this.currentUser = currentUser;
-        }
+    private record GroupLoadResult(List<UserGroupResponseDto> allGroups, List<UserGroupResponseDto> myGroups) {
     }
 }

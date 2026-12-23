@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
@@ -17,19 +18,22 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.provider.CallbackDataProvider;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 
+import de.vptr.midas.gui.component.UserPicker;
 import de.vptr.midas.gui.component.layout.DateFilterLayout;
-import de.vptr.midas.gui.component.layout.IntegerFilterLayout;
 import de.vptr.midas.gui.component.layout.SearchLayout;
+import de.vptr.midas.gui.component.layout.UserFilterLayout;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.service.AuthService;
+import de.vptr.midas.gui.service.UserRankService;
+import de.vptr.midas.gui.service.UserService;
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.LogSanitizer;
-import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.NotificationUtil;
 
 /** Abstract base class for admin entity management views. */
@@ -39,6 +43,12 @@ public abstract class AbstractAdminEntityView<T> extends AbstractAsyncDataView i
 
     @Inject
     protected transient AuthService authService;
+
+    @Inject
+    protected transient UserService userService;
+
+    @Inject
+    protected transient UserRankService userRankService;
 
     @Nullable
     protected Grid<T> grid;
@@ -51,7 +61,9 @@ public abstract class AbstractAdminEntityView<T> extends AbstractAsyncDataView i
     @Nullable
     protected DatePicker endDatePicker;
     @Nullable
-    protected IntegerField userIdField;
+    protected UserPicker userPicker;
+
+    private final LoadOrder gridLoads = new LoadOrder();
 
     protected AbstractAdminEntityView() {
         this.setSizeFull();
@@ -66,7 +78,12 @@ public abstract class AbstractAdminEntityView<T> extends AbstractAsyncDataView i
             return;
         }
 
-        this.buildUi();
+        try {
+            this.buildUi();
+        } catch (final AuthenticationException ignore) {
+            event.forwardTo(LoginView.class, LoginView.EXPIRED);
+            return;
+        }
         this.onBeforeEnterAuthenticated();
     }
 
@@ -96,7 +113,7 @@ public abstract class AbstractAdminEntityView<T> extends AbstractAsyncDataView i
     protected abstract void configureGrid(Grid<T> grid);
 
     /**
-     * Override to add extra UI components after the grid; called once per {@link #buildUi()}. Default is a no-op.
+     * Creates what the view needs besides the grid, such as its dialogs; called once per {@link #buildUi()}.
      */
     protected abstract void initAdditionalComponents();
 
@@ -129,17 +146,34 @@ public abstract class AbstractAdminEntityView<T> extends AbstractAsyncDataView i
             this.startDatePicker = dateFilterLayout.getStartDatePicker();
             this.endDatePicker = dateFilterLayout.getEndDatePicker();
 
-            final var userFilterLayout =
-                    new IntegerFilterLayout(ignore -> this.filterByUser(), "Enter User ID...", "Filter by User");
-            this.userIdField = userFilterLayout.getIntegerField();
+            final var userFilterLayout = this.createUserFilterLayout();
 
             this.appendExtraFilters(searchLayout, dateFilterLayout, userFilterLayout);
         }
     }
 
     protected void appendExtraFilters(final SearchLayout searchLayout, final DateFilterLayout dateFilterLayout,
-            final IntegerFilterLayout userFilterLayout) {
+            final UserFilterLayout userFilterLayout) {
         searchLayout.add(dateFilterLayout, userFilterLayout);
+    }
+
+    /**
+     * Creates the filter by user, hidden from a rank the API does not let look up users, or if the rank is unknown.
+     */
+    protected UserFilterLayout createUserFilterLayout() {
+        final var layout = new UserFilterLayout(ignore -> this.filterByUser(), this.userService);
+        layout.setVisible(this.mayLookUpUsers());
+        this.userPicker = layout.getUserPicker();
+        return layout;
+    }
+
+    private boolean mayLookUpUsers() {
+        try {
+            final var rank = this.userRankService.getCurrentUserRank();
+            return rank.canEditUser() || rank.canDeleteUser();
+        } catch (final ServiceException ignore) {
+            return false;
+        }
     }
 
     protected boolean hasDateAndUserFilters() {
@@ -186,25 +220,25 @@ public abstract class AbstractAdminEntityView<T> extends AbstractAsyncDataView i
 
     /**
      * Called when the user triggers a date-range filter. Only invoked when {@link #hasDateAndUserFilters()} returns
-     * {@code true}. Default is a no-op; override in subclasses that enable date filtering.
+     * {@code true}.
      */
     protected abstract void executeDateRangeFilter(LocalDate startDate, LocalDate endDate);
 
     protected void filterByUser() {
-        final Integer userId = Objects.requireNonNull(this.userIdField).getValue();
-        if (userId == null) {
-            NotificationUtil.showWarning("Please enter a user ID");
+        final var user = Objects.requireNonNull(this.userPicker).getValue();
+        if (user == null) {
+            NotificationUtil.showWarning("Please select a user");
             return;
         }
 
-        this.executeUserFilter(userId);
+        this.executeUserFilter(Objects.requireNonNull(user.getPublicId()));
     }
 
     /**
-     * Called when the user triggers a user-ID filter. Only invoked when {@link #hasDateAndUserFilters()} returns
-     * {@code true}. Default is a no-op; override in subclasses that enable user filtering.
+     * Called when the user triggers the user filter. Only invoked when {@link #hasDateAndUserFilters()} returns
+     * {@code true}.
      */
-    protected abstract void executeUserFilter(Integer userId);
+    protected abstract void executeUserFilter(String userPublicId);
 
     protected void handleDeletion(final Runnable deleteAction) {
         try {
@@ -225,23 +259,26 @@ public abstract class AbstractAdminEntityView<T> extends AbstractAsyncDataView i
 
     protected abstract String getEntityNameSingle();
 
+    /** Loads a list into the grid, unless a newer one has been shown by then. */
+    protected void loadGridAsync(final Supplier<List<T>> loader) {
+        this.loadLatestAsync(this.gridLoads, loader, items -> Objects.requireNonNull(this.grid).setItems(items));
+    }
+
+    /** Lets the grid fetch its items page by page, which replaces whatever is still loading. */
+    protected void setLazyItems(final CallbackDataProvider.FetchCallback<T, Void> fetchCallback) {
+        this.gridLoads.overtakeAll();
+        Objects.requireNonNull(this.grid).setItems(fetchCallback);
+    }
+
     protected void executeAsyncSearch(final String query, final Function<String, List<T>> searchFunction) {
-        if (query == null || query.trim().isEmpty()) {
-            NotificationUtil.showWarning("Please enter a search query");
-            return;
-        }
         final var sb = Objects.requireNonNull(this.searchButton);
         sb.setEnabled(false);
         sb.setText("Searching...");
 
-        this.loadDataAsync(() -> searchFunction.apply(query), items -> {
-            sb.setEnabled(true);
-            sb.setText(this.getSearchButtonText());
-            Objects.requireNonNull(this.grid).setItems(items);
-        }, throwable -> {
-            sb.setEnabled(true);
-            sb.setText(this.getSearchButtonText());
-            MidasErrorHandler.handleInUiContext(throwable);
-        });
+        this.searchLatestAsync(this.gridLoads, () -> searchFunction.apply(query),
+                items -> Objects.requireNonNull(this.grid).setItems(items), () -> {
+                    sb.setEnabled(true);
+                    sb.setText(this.getSearchButtonText());
+                });
     }
 }

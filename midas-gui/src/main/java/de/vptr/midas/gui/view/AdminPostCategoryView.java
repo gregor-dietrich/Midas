@@ -25,7 +25,7 @@ import de.vptr.midas.gui.dto.PostCategoryDto;
 import de.vptr.midas.gui.dto.PostCategoryResponseDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
-import de.vptr.midas.gui.util.MidasErrorHandler;
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.NotificationUtil;
 
 /** AdminPostCategoryView view. */
@@ -41,6 +41,9 @@ public class AdminPostCategoryView extends AbstractPostCategoryBaseView {
 
     @Nullable
     private AdminPostCategoryDialog categoryDialog;
+
+    private final LoadOrder searches = new LoadOrder();
+    private boolean searchShown;
 
     @Override
     protected int getDefaultExpansionDepth() {
@@ -64,6 +67,7 @@ public class AdminPostCategoryView extends AbstractPostCategoryBaseView {
     private HorizontalLayout createSearchLayout() {
         final var searchLayout = new SearchLayout(e -> {
             if (e.getValue() == null || e.getValue().trim().isEmpty()) {
+                this.leaveSearch();
                 this.updateTreeGrid();
             }
         }, ignore -> this.searchCategories(), "Search by name...", "Search Categories");
@@ -118,13 +122,7 @@ public class AdminPostCategoryView extends AbstractPostCategoryBaseView {
     }
 
     private void deleteCategory(final PostCategoryResponseDto category) {
-        if (this.allCategories == null) {
-            return;
-        }
-        final boolean hasChildren = this.allCategories.stream().anyMatch(
-                cat -> cat.getParentPublicId() != null && cat.getParentPublicId().equals(category.getPublicId()));
-
-        if (hasChildren) {
+        if (category.getChildrenCount() > 0) {
             NotificationUtil
                     .showError("Cannot delete category with subcategories. Please delete or move subcategories first.");
             return;
@@ -146,21 +144,32 @@ public class AdminPostCategoryView extends AbstractPostCategoryBaseView {
 
     private void searchCategories() {
         final String query = Objects.requireNonNull(this.searchField).getValue();
-        if (query == null || query.trim().isEmpty()) {
-            this.updateTreeGrid();
-            return;
-        }
-
         final var sb = Objects.requireNonNull(this.searchButton);
         sb.setEnabled(false);
 
-        this.loadDataAsync(() -> this.categoryService.searchCategories(query.trim()), categories -> {
-            sb.setEnabled(true);
+        this.searchLatestAsync(this.searches, () -> this.categoryService.searchCategories(query.trim()), categories -> {
+            this.searchShown = true;
             this.updateSearchTreeGrid(categories);
-        }, throwable -> {
-            sb.setEnabled(true);
-            MidasErrorHandler.handleInUiContext(throwable);
-        });
+        }, () -> sb.setEnabled(true));
+    }
+
+    @Override
+    protected void loadCategoriesAsync() {
+        this.leaveSearch();
+        super.loadCategoriesAsync();
+    }
+
+    /** Leaves the result of a search that finished during the load in place; the tree follows when it is cleared. */
+    @Override
+    protected void updateTreeGrid() {
+        if (!this.searchShown) {
+            super.updateTreeGrid();
+        }
+    }
+
+    private void leaveSearch() {
+        this.searches.overtakeAll();
+        this.searchShown = false;
     }
 
     private void updateSearchTreeGrid(final List<PostCategoryResponseDto> searchResults) {

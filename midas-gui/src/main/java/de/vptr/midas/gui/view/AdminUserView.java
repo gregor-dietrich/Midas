@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Objects;
 
 import jakarta.annotation.Nullable;
-import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
 
@@ -22,8 +21,6 @@ import de.vptr.midas.gui.component.button.RefreshButton;
 import de.vptr.midas.gui.component.dialog.AdminUserDialog;
 import de.vptr.midas.gui.dto.UserRankResponseDto;
 import de.vptr.midas.gui.dto.UserResponseDto;
-import de.vptr.midas.gui.service.UserRankService;
-import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 
 /** Admin view for managing application users. */
@@ -31,12 +28,6 @@ import de.vptr.midas.gui.util.MidasErrorHandler;
 public class AdminUserView extends AbstractAdminEntityView<UserResponseDto> {
 
     private static final Logger LOG = Logger.getLogger(AdminUserView.class);
-
-    @Inject
-    transient UserService userService;
-
-    @Inject
-    transient UserRankService userRankService;
 
     @Nullable
     private AdminUserDialog userDialog;
@@ -99,8 +90,7 @@ public class AdminUserView extends AbstractAdminEntityView<UserResponseDto> {
 
     @Override
     protected void setupLazyDataProvider() {
-        Objects.requireNonNull(this.grid)
-                .setItems(query -> this.userService.getAllUsers(query.getPage(), query.getPageSize()).stream());
+        this.setLazyItems(query -> this.userService.getAllUsers(query.getPage(), query.getPageSize()).stream());
     }
 
     @Override
@@ -169,7 +159,7 @@ public class AdminUserView extends AbstractAdminEntityView<UserResponseDto> {
     }
 
     @Override
-    protected void executeUserFilter(final Integer userId) {
+    protected void executeUserFilter(final String userPublicId) {
         // Not used: hasDateAndUserFilters() returns false
     }
 }

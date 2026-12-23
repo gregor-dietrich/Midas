@@ -62,14 +62,15 @@ public class AdminPostCommentView extends AbstractAdminEntityView<PostCommentRes
 
     @Override
     protected void initAdditionalComponents() {
+        // Unlike the other searches, this one is refused beyond 100 characters
+        Objects.requireNonNull(this.searchField).setMaxLength(100);
         this.commentDialog = new AdminPostCommentDialog(this.commentService, this::setupLazyDataProvider,
                 this.getAuthFailureRunnable());
     }
 
     @Override
     protected void setupLazyDataProvider() {
-        Objects.requireNonNull(this.grid)
-                .setItems(query -> this.commentService.getAllComments(query.getPage(), query.getPageSize()).stream());
+        this.setLazyItems(query -> this.commentService.getAllComments(query.getPage(), query.getPageSize()).stream());
     }
 
     @Override
@@ -80,14 +81,12 @@ public class AdminPostCommentView extends AbstractAdminEntityView<PostCommentRes
 
     @Override
     protected void executeDateRangeFilter(final LocalDate startDate, final LocalDate endDate) {
-        this.loadDataAsync(() -> this.commentService.getCommentsByDateRange(startDate, endDate),
-                comments -> Objects.requireNonNull(this.grid).setItems(comments));
+        this.loadGridAsync(() -> this.commentService.getCommentsByDateRange(startDate, endDate));
     }
 
     @Override
-    protected void executeUserFilter(final Integer userId) {
-        this.loadDataAsync(() -> this.commentService.getCommentsByUser(userId.toString()),
-                comments -> Objects.requireNonNull(this.grid).setItems(comments));
+    protected void executeUserFilter(final String userPublicId) {
+        this.loadGridAsync(() -> this.commentService.getCommentsByUser(userPublicId));
     }
 
     @Override

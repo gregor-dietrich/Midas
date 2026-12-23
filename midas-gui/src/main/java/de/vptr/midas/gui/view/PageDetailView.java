@@ -36,13 +36,13 @@ public class PageDetailView extends AbstractDetailViewBase<PageResponseDto> {
 
     @Override
     protected void loadById(final String id) {
-        this.loadDataAsync(() -> this.pageService.getPageById(id),
+        this.loadLatestAsync(this.entityLoads, () -> this.pageService.getPageById(id),
                 optionalPage -> this.handleLoadResult(optionalPage, id));
     }
 
     @Override
     protected void loadByName(final String name) {
-        this.loadDataAsync(() -> this.pageService.searchPages(name), pages -> {
+        this.loadLatestAsync(this.entityLoads, () -> this.pageService.searchPages(name), pages -> {
             final Optional<PageResponseDto> optionalPage =
                     pages != null && !pages.isEmpty() ? Optional.of(pages.get(0)) : Optional.empty();
             this.handleLoadResult(optionalPage, name);

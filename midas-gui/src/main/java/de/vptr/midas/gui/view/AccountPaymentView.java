@@ -7,8 +7,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
@@ -47,13 +45,13 @@ import de.vptr.midas.gui.dto.PaymentDto;
 import de.vptr.midas.gui.dto.PaymentResponseDto;
 import de.vptr.midas.gui.service.AccountService;
 import de.vptr.midas.gui.service.AuthService;
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.NotificationUtil;
-import de.vptr.midas.gui.util.UiAsyncExecutor;
 
 /** AccountPaymentView view. */
 @Route(value = "accounts/:accountId", layout = MainLayout.class)
-public class AccountPaymentView extends VerticalLayout implements BeforeEnterObserver {
+public class AccountPaymentView extends AbstractAsyncDataView implements BeforeEnterObserver {
 
     // Record to hold account access verification result in a type-safe way
     private record AccountAccessResult(@Nullable AccountResponseDto currentAccount,
@@ -103,6 +101,10 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
 
     private boolean initialized = false;
 
+    private final LoadOrder accessLoads = new LoadOrder();
+    private final LoadOrder balanceLoads = new LoadOrder();
+    private final LoadOrder chartLoads = new LoadOrder();
+
     /** Initializes AccountPaymentView. */
     public AccountPaymentView() {
         this.setSizeFull();
@@ -133,12 +135,16 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
             this.initialized = true;
         }
 
+        // The router reuses this view for another account: whatever is still loading belongs to the previous one.
+        this.accessLoads.overtakeAll();
+        this.balanceLoads.overtakeAll();
+        this.chartLoads.overtakeAll();
         this.verifyAccountAccessAndLoadData();
     }
 
     private void verifyAccountAccessAndLoadData() {
         final var aid = Objects.requireNonNull(this.accountId);
-        this.loadDataAsync(() -> {
+        this.loadLatestAsync(this.accessLoads, () -> {
             final var userAccounts = this.accountService.getMyAccounts();
             final var currentAccount =
                     userAccounts.stream().filter(acc -> acc.getPublicId().equals(aid)).findFirst().orElse(null);
@@ -190,8 +196,9 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
     /** Re-fetches the date-ranged balance from the server (computed server-side, no payment rows transferred). */
     private void reloadBalance() {
         final var aid = Objects.requireNonNull(this.accountId);
-        this.loadDataAsync(
-                () -> this.accountService.getMyAccountBalance(aid, this.selectedStartDate(), this.selectedEndDate()),
+        final var start = this.selectedStartDate();
+        final var end = this.selectedEndDate();
+        this.loadLatestAsync(this.balanceLoads, () -> this.accountService.getMyAccountBalance(aid, start, end),
                 this::updateBalanceLabel);
         this.reloadChart();
     }
@@ -204,8 +211,10 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
         }
         final var aid = Objects.requireNonNull(this.accountId);
         final String title = this.currentAccount != null ? this.currentAccount.getName() : "Balance";
-        this.loadDataAsync(() -> this.accountService.getMyAccountBalanceHistory(aid, this.selectedStartDate(),
-                this.selectedEndDate()), points -> chart.setPoints(points, title));
+        final var start = this.selectedStartDate();
+        final var end = this.selectedEndDate();
+        this.loadLatestAsync(this.chartLoads, () -> this.accountService.getMyAccountBalanceHistory(aid, start, end),
+                points -> chart.setPoints(points, title));
     }
 
     /** Triggers a server round-trip to reload the current page of payments with the active filters. */
@@ -376,6 +385,7 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
         dateField.setWidthFull();
 
         final var commentField = new TextField("Comment");
+        commentField.setMaxLength(1000);
         commentField.setWidthFull();
 
         AdminPaymentDialog.preventSameAccountSelection(sourceAccountField, targetAccountField,
@@ -506,9 +516,5 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
         } catch (final Exception e) {
             MidasErrorHandler.handleInUiContext(e);
         }
-    }
-
-    private <T> void loadDataAsync(final Supplier<T> supplier, final Consumer<T> consumer) {
-        UiAsyncExecutor.execute(supplier, consumer, MidasErrorHandler::handleInUiContext);
     }
 }

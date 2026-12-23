@@ -73,8 +73,7 @@ public class AdminPageView extends AbstractAdminEntityView<PageResponseDto> {
 
     @Override
     protected void setupLazyDataProvider() {
-        Objects.requireNonNull(this.grid)
-                .setItems(query -> this.pageService.getAllPages(query.getPage(), query.getPageSize()).stream());
+        this.setLazyItems(query -> this.pageService.getAllPages(query.getPage(), query.getPageSize()).stream());
     }
 
     @Override
@@ -127,7 +126,7 @@ public class AdminPageView extends AbstractAdminEntityView<PageResponseDto> {
     }
 
     @Override
-    protected void executeUserFilter(final Integer userId) {
+    protected void executeUserFilter(final String userPublicId) {
         // Not used: hasDateAndUserFilters() returns false
     }
 }

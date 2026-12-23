@@ -15,6 +15,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -127,6 +129,98 @@ class AdminPaymentDialogTest extends AbstractDialogTest {
         final var targetCombo = this.findAccountComboBox(dialog, "Target Account");
         assertThat(targetCombo.getValue()).isNotNull();
         assertThat(targetCombo.getValue().getPublicId()).isEqualTo("2");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    void save_shouldKeepAccounts_whenListIsNullOrEmpty(final List<AccountResponseDto> accounts) {
+        this.dialog.open(existingPayment(), accounts);
+
+        this.assertOffers("Source Account", "1 - Source Account", "1", "2");
+        this.assertOffers("Target Account", "2 - Target Account", "1", "2");
+        final var saved = this.save();
+        assertThat(saved.getSourceAccountPublicId()).isEqualTo("1");
+        assertThat(saved.getTargetAccountPublicId()).isEqualTo("2");
+    }
+
+    @Test
+    void save_shouldKeepAccount_whenListLacksOneOfThem() {
+        this.dialog.open(existingPayment(), List.of(this.sourceAccount));
+
+        this.assertOffers("Source Account", "1 - Source Account", "1", "2");
+        this.assertOffers("Target Account", "2 - Target Account", "1", "2");
+        assertThat(this.save().getTargetAccountPublicId()).isEqualTo("2");
+    }
+
+    @Test
+    void open_shouldNotAddAccounts_whenListHasThem() {
+        this.dialog.open(existingPayment(), List.of(this.sourceAccount, this.targetAccount));
+
+        this.assertOffers("Source Account", "1 - Source Account", "1", "2");
+    }
+
+    @Test
+    void save_shouldSaveNoAccount_whenFieldIsCleared() {
+        this.dialog.open(existingPayment(), List.of());
+
+        this.findAccountComboBox(this.dialog, "Source Account").clear();
+
+        final var saved = this.save();
+        assertThat(saved.getSourceAccountPublicId()).isNull();
+        assertThat(saved.getTargetAccountPublicId()).isEqualTo("2");
+    }
+
+    @Test
+    void open_shouldLabelAccountWithItsId_whenRowHasNoName() {
+        final var payment = existingPayment();
+        payment.setSourceAccountName(null);
+
+        this.dialog.open(payment, List.of());
+
+        this.assertOffers("Source Account", "1 - ", "1", "2");
+    }
+
+    @Test
+    void open_shouldLimitTheCommentAsTheApiDoes() {
+        this.dialog.open(null, List.of());
+
+        assertThat(
+                findComponent(this.dialog, TextField.class, field -> "Comment".equals(field.getLabel())).getMaxLength())
+                .isEqualTo(1000);
+    }
+
+    @Test
+    void open_shouldAddNoAccount_forNewPayment() {
+        this.dialog.open(null, List.of());
+
+        assertThat(this.findAccountComboBox(this.dialog, "Source Account").getListDataView().getItems()).isEmpty();
+    }
+
+    private static PaymentDto existingPayment() {
+        final var payment = new PaymentDto();
+        payment.setPublicId("5");
+        payment.setSourceAccountPublicId("1");
+        payment.setSourceAccountName("Source Account");
+        payment.setTargetAccountPublicId("2");
+        payment.setTargetAccountName("Target Account");
+        payment.setAmount(new BigDecimal("500.00"));
+        payment.setDate(LocalDate.of(2024, 6, 15));
+        payment.setComment("Existing payment");
+        return payment;
+    }
+
+    private void assertOffers(final String label, final String selected, final String... ids) {
+        final var field = this.findAccountComboBox(this.dialog, label);
+        assertThat(field.getValue()).isNotNull();
+        assertThat(field.getItemLabelGenerator().apply(field.getValue())).isEqualTo(selected);
+        assertThat(field.getListDataView().getItems()).extracting(AccountResponseDto::getPublicId).containsExactly(ids);
+    }
+
+    private PaymentDto save() {
+        findButton(this.dialog, "Save").click();
+        final var captor = ArgumentCaptor.forClass(PaymentDto.class);
+        verify(this.paymentService).updatePayment(captor.capture());
+        return captor.getValue();
     }
 
     @SuppressWarnings("unchecked")

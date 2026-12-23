@@ -14,11 +14,11 @@ import org.jboss.logging.Logger;
 
 import de.vptr.midas.gui.client.PostClient;
 import de.vptr.midas.gui.client.PostClient.DeletePostRequest;
+import de.vptr.midas.gui.client.PostClient.GetAllPostsByUserRequest;
 import de.vptr.midas.gui.client.PostClient.GetAllPostsRequest;
 import de.vptr.midas.gui.client.PostClient.GetPostRequest;
 import de.vptr.midas.gui.client.PostClient.GetPostsByCategoryRequest;
 import de.vptr.midas.gui.client.PostClient.GetPostsByDateRangeRequest;
-import de.vptr.midas.gui.client.PostClient.GetPostsByUserRequest;
 import de.vptr.midas.gui.client.PostClient.GetPublishedPostsRequest;
 import de.vptr.midas.gui.client.PostClient.SearchPostsRequest;
 import de.vptr.midas.gui.client.PostClient.UpdatePostRequest;
@@ -81,12 +81,12 @@ public class PostService {
                 this.authService, LOG, "fetching post " + id);
     }
 
-    /** Returns all published posts by user, newest first. */
-    public List<PostResponseDto> getPostsByUser(final String userId) {
+    /** Returns all posts by user, unpublished ones included, newest first. Needs the admin view permission. */
+    public List<PostResponseDto> getAllPostsByUser(final String userId) {
         LOG.debugf("Fetching posts for user: %s", LogSanitizer.sanitize(userId));
         return ServiceHelper.execute(
-                () -> PaginationParamUtil.fetchAllPages((page, size) -> this.postClient.getPostsByUser(
-                        GetPostsByUserRequest.newInstance().userPublicId(userId).page(page).size(size))),
+                () -> PaginationParamUtil.fetchAllPages((page, size) -> this.postClient.getAllPostsByUser(
+                        GetAllPostsByUserRequest.newInstance().userPublicId(userId).page(page).size(size))),
                 this.authService, LOG, "fetching posts for user " + userId);
     }
 

@@ -85,7 +85,8 @@ class PostServiceHttpContractTest extends AbstractHttpContractTest {
                         Map.of("categoryPublicId", CATEGORY_ID, "startDate", "2026-01-01", "endDate", "2026-01-31",
                                 "query", "release", "page", "2", "size", "10"),
                         s -> s.getPublishedPosts(CATEGORY_ID, JANUARY_FIRST, JANUARY_LAST, "release", 2, 10)),
-                lookup("/posts/user/" + USER_ID, Map.of("page", "0", "size", "100"), s -> s.getPostsByUser(USER_ID)),
+                lookup("/posts/user/" + USER_ID + "/admin", Map.of("page", "0", "size", "100"),
+                        s -> s.getAllPostsByUser(USER_ID)),
                 lookup("/posts/category/" + CATEGORY_ID, Map.of("page", "0", "size", "100"),
                         s -> s.getPostsByCategory(CATEGORY_ID)),
                 lookup("/posts/search", Map.of("query", "release"), s -> s.searchPosts("release")),
@@ -108,8 +109,8 @@ class PostServiceHttpContractTest extends AbstractHttpContractTest {
     }
 
     @Test
-    void getPostsByUser_returnsEveryPage() {
-        this.assertReturnsEveryPage("/posts/user/" + USER_ID, s -> s.getPostsByUser(USER_ID));
+    void getAllPostsByUser_returnsEveryPage() {
+        this.assertReturnsEveryPage("/posts/user/" + USER_ID + "/admin", s -> s.getAllPostsByUser(USER_ID));
     }
 
     @Test

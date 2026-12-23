@@ -20,7 +20,7 @@ import de.vptr.midas.gui.component.layout.AsyncSearchLayout;
 import de.vptr.midas.gui.dto.UserResponseDto;
 import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.UserService;
-import de.vptr.midas.gui.util.MidasErrorHandler;
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.UiConstants;
 
 /** User view for browsing users. */
@@ -40,6 +40,8 @@ public class UserView extends AbstractAsyncDataView implements BeforeEnterObserv
     private Grid<UserResponseDto> grid;
     @Nullable
     private AsyncSearchLayout searchLayout;
+
+    private final LoadOrder userLoads = new LoadOrder();
 
     /** Initializes UserView. */
     public UserView() {
@@ -62,10 +64,11 @@ public class UserView extends AbstractAsyncDataView implements BeforeEnterObserv
     private void loadUsersAsync() {
         LOG.info("Starting async user loading");
 
-        this.loadDataAsync(() -> this.userService.getAllUsers(0, UiConstants.DEFAULT_PAGE_SIZE), users -> {
-            LOG.infof("Successfully loaded %s users", users.size());
-            Objects.requireNonNull(this.grid).setItems(users);
-        });
+        this.loadLatestAsync(this.userLoads, () -> this.userService.getAllUsers(0, UiConstants.DEFAULT_PAGE_SIZE),
+                users -> {
+                    LOG.infof("Successfully loaded %s users", users.size());
+                    Objects.requireNonNull(this.grid).setItems(users);
+                });
     }
 
     private void buildUi() {
@@ -109,13 +112,9 @@ public class UserView extends AbstractAsyncDataView implements BeforeEnterObserv
         final var sl = Objects.requireNonNull(this.searchLayout);
         sl.setSearching(true);
 
-        this.loadDataAsync(() -> this.userService.searchUsers(query), users -> {
-            sl.setSearching(false);
+        this.searchLatestAsync(this.userLoads, () -> this.userService.searchUsers(query), users -> {
             LOG.infof("Search found %s users", users.size());
             Objects.requireNonNull(this.grid).setItems(users);
-        }, throwable -> {
-            sl.setSearching(false);
-            MidasErrorHandler.handleInUiContext(throwable);
-        });
+        }, () -> sl.setSearching(false));
     }
 }

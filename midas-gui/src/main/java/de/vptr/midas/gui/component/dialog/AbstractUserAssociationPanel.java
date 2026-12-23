@@ -17,10 +17,12 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.provider.Query;
 
+import de.vptr.midas.gui.component.UserPicker;
 import de.vptr.midas.gui.component.button.RefreshButton;
 import de.vptr.midas.gui.dto.UserResponseDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
+import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.LogSanitizer;
 import de.vptr.midas.gui.util.NotificationUtil;
 
@@ -28,6 +30,7 @@ import de.vptr.midas.gui.util.NotificationUtil;
 public abstract class AbstractUserAssociationPanel<T, U> extends FormDialog {
 
     private final Logger log = Logger.getLogger(this.getClass());
+    private final transient UserService userService;
 
     @Nullable
     protected Grid<U> userGrid;
@@ -35,6 +38,11 @@ public abstract class AbstractUserAssociationPanel<T, U> extends FormDialog {
     protected ComboBox<UserResponseDto> availableUsersCombo;
     @Nullable
     protected transient T selectedEntity;
+
+    protected AbstractUserAssociationPanel(final UserService userService) {
+        super();
+        this.userService = userService;
+    }
 
     protected void initLayout(final String titleText) {
         this.removeAll();
@@ -51,11 +59,8 @@ public abstract class AbstractUserAssociationPanel<T, U> extends FormDialog {
         addUserLayout.setAlignItems(VerticalLayout.Alignment.END);
         addUserLayout.setSpacing(true);
 
-        this.availableUsersCombo = new ComboBox<>("Add User");
-        this.availableUsersCombo.setItemLabelGenerator(
-                user -> user.getUsername() + " (" + (user.getEmail() != null ? user.getEmail() : "no email") + ")");
+        this.availableUsersCombo = new UserPicker("Add User", this.userService);
         this.availableUsersCombo.setWidth("300px");
-        this.availableUsersCombo.setPlaceholder("Select a user to add...");
 
         final var addButton = new Button("Add User", ignore -> this.addUser());
         addButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -79,7 +84,6 @@ public abstract class AbstractUserAssociationPanel<T, U> extends FormDialog {
         this.add(dialogLayout);
 
         this.loadAssociatedUsers();
-        this.loadAvailableUsers();
 
         super.open();
     }
@@ -89,8 +93,6 @@ public abstract class AbstractUserAssociationPanel<T, U> extends FormDialog {
     protected abstract void configureGridColumns(Grid<U> grid);
 
     protected abstract void loadAssociatedUsers();
-
-    protected abstract void loadAvailableUsers();
 
     protected abstract void addUser();
 

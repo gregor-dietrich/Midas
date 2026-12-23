@@ -26,6 +26,7 @@ import de.vptr.midas.gui.component.layout.DateFilterLayout;
 import de.vptr.midas.gui.dto.AccountResponseDto;
 import de.vptr.midas.gui.service.AccountService;
 import de.vptr.midas.gui.service.AuthService;
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 
 /** View for managing user accounts. */
@@ -53,6 +54,9 @@ public class AccountView extends AbstractAsyncDataView implements BeforeEnterObs
 
     private boolean initialized = false;
 
+    private final LoadOrder accountLoads = new LoadOrder();
+    private final LoadOrder chartLoads = new LoadOrder();
+
     public AccountView() {
         this.setSizeFull();
     }
@@ -79,14 +83,15 @@ public class AccountView extends AbstractAsyncDataView implements BeforeEnterObs
         final var end = this.endDatePicker != null ? this.endDatePicker.getValue() : null;
         LOG.infof("Loading accounts with balances for current user (range %s..%s)", start, end);
 
-        this.loadDataAsync(() -> this.accountService.getMyAccountsWithBalances(start, end), accounts -> {
-            LOG.infof("Successfully loaded %s accounts with balances", accounts.size());
-            Objects.requireNonNull(this.grid).setItems(accounts);
-            this.updateTotalBalance(accounts);
-        }, throwable -> {
-            LOG.error("Error in async account loading", throwable);
-            MidasErrorHandler.handleInUiContext(throwable);
-        });
+        this.loadLatestAsync(this.accountLoads, () -> this.accountService.getMyAccountsWithBalances(start, end),
+                accounts -> {
+                    LOG.infof("Successfully loaded %s accounts with balances", accounts.size());
+                    Objects.requireNonNull(this.grid).setItems(accounts);
+                    this.updateTotalBalance(accounts);
+                }, throwable -> {
+                    LOG.error("Error in async account loading", throwable);
+                    MidasErrorHandler.handleInUiContext(throwable);
+                });
 
         this.reloadTotalChart(start, end);
     }
@@ -97,7 +102,7 @@ public class AccountView extends AbstractAsyncDataView implements BeforeEnterObs
         if (chart == null) {
             return;
         }
-        this.loadDataAsync(() -> this.accountService.getMyTotalBalanceHistory(start, end),
+        this.loadLatestAsync(this.chartLoads, () -> this.accountService.getMyTotalBalanceHistory(start, end),
                 points -> chart.setPoints(points, "Total Balance"), throwable -> {
                     LOG.error("Error loading total balance history", throwable);
                     MidasErrorHandler.handleInUiContext(throwable);

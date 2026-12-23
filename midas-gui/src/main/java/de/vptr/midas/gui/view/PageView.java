@@ -18,7 +18,7 @@ import de.vptr.midas.gui.component.layout.AsyncSearchLayout;
 import de.vptr.midas.gui.dto.PageResponseDto;
 import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.PageService;
-import de.vptr.midas.gui.util.MidasErrorHandler;
+import de.vptr.midas.gui.util.LoadOrder;
 
 /** User view for browsing pages. */
 @Route(value = "pages", layout = MainLayout.class)
@@ -36,6 +36,8 @@ public class PageView extends AbstractAsyncDataView implements BeforeEnterObserv
     private Grid<PageResponseDto> grid;
     @Nullable
     private AsyncSearchLayout searchLayout;
+
+    private final LoadOrder pageLoads = new LoadOrder();
 
     /** Initializes PageView. */
     public PageView() {
@@ -58,7 +60,7 @@ public class PageView extends AbstractAsyncDataView implements BeforeEnterObserv
     private void loadPagesAsync() {
         LOG.info("Starting async page loading");
 
-        this.loadDataAsync(() -> this.pageService.getAllPages(), pages -> {
+        this.loadLatestAsync(this.pageLoads, () -> this.pageService.getAllPages(), pages -> {
             LOG.infof("Successfully loaded %s pages", pages.size());
             Objects.requireNonNull(this.grid).setItems(pages);
         });
@@ -102,13 +104,9 @@ public class PageView extends AbstractAsyncDataView implements BeforeEnterObserv
         final var sl = Objects.requireNonNull(this.searchLayout);
         sl.setSearching(true);
 
-        this.loadDataAsync(() -> this.pageService.searchPages(query), pages -> {
-            sl.setSearching(false);
+        this.searchLatestAsync(this.pageLoads, () -> this.pageService.searchPages(query), pages -> {
             LOG.infof("Search found %s pages", pages.size());
             Objects.requireNonNull(this.grid).setItems(pages);
-        }, throwable -> {
-            sl.setSearching(false);
-            MidasErrorHandler.handleInUiContext(throwable);
-        });
+        }, () -> sl.setSearching(false));
     }
 }

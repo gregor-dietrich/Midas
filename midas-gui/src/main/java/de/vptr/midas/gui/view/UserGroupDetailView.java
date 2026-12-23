@@ -26,8 +26,8 @@ import de.vptr.midas.gui.dto.UserDto;
 import de.vptr.midas.gui.dto.UserGroupResponseDto;
 import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.UserGroupService;
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.LogSanitizer;
-import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.NotificationUtil;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
@@ -54,6 +54,8 @@ public class UserGroupDetailView extends AbstractAsyncDataView implements Before
     @Nullable
     private transient UserGroupResponseDto currentGroup;
 
+    private final LoadOrder groupLoads = new LoadOrder();
+
     /** Initializes UserGroupDetailView. */
     public UserGroupDetailView() {
         this.setSizeFull();
@@ -77,13 +79,15 @@ public class UserGroupDetailView extends AbstractAsyncDataView implements Before
             return;
         }
 
+        this.removeAll();
+        this.groupLoads.overtakeAll();
         this.resolveGroupAndLoad(identifier);
     }
 
     @SuppressFBWarnings(value = "IMPROPER_UNICODE", justification = "Case-insensitive display-name lookup in UI view")
     private void resolveGroupAndLoad(final String identifier) {
         final String safeIdentifier = Objects.requireNonNull(identifier, "identifier must not be null");
-        this.loadDataAsync(() -> {
+        this.loadLatestAsync(this.groupLoads, () -> {
             LOG.infof("Resolving group with identifier: %s", LogSanitizer.sanitize(safeIdentifier));
             if (safeIdentifier.length() == 26 && safeIdentifier.matches("^[0-9A-Z]{26}$")) {
                 return this.groupService.getGroupById(safeIdentifier).orElse(null);
@@ -103,7 +107,7 @@ public class UserGroupDetailView extends AbstractAsyncDataView implements Before
             this.groupId = group.getPublicId();
             this.buildUi();
             this.loadMembersAsync();
-        }, MidasErrorHandler::handleInUiContext, 30);
+        });
     }
 
     private void buildUi() {
@@ -145,12 +149,12 @@ public class UserGroupDetailView extends AbstractAsyncDataView implements Before
         final var id = Objects.requireNonNull(this.groupId);
         LOG.infof("Starting async member loading for group: %s", LogSanitizer.sanitize(id));
 
-        this.loadDataAsync(() -> {
+        this.loadLatestAsync(this.groupLoads, () -> {
             LOG.info("Making REST call to load group members");
             return this.groupService.getUsersInGroup(id);
         }, members -> {
             LOG.infof("Successfully loaded %s members", members.size());
             Objects.requireNonNull(this.membersGrid).setItems(members);
-        }, MidasErrorHandler::handleInUiContext, 30);
+        });
     }
 }

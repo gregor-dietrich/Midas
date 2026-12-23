@@ -59,13 +59,13 @@ public class UserDetailView extends AbstractDetailViewBase<UserResponseDto> {
 
     @Override
     protected void loadById(final String id) {
-        this.loadDataAsync(() -> this.userService.getUserById(id),
+        this.loadLatestAsync(this.entityLoads, () -> this.userService.getUserById(id),
                 optionalUser -> this.handleLoadResult(optionalUser, id));
     }
 
     @Override
     protected void loadByName(final String name) {
-        this.loadDataAsync(() -> this.userService.getUserByUsername(name),
+        this.loadLatestAsync(this.entityLoads, () -> this.userService.getUserByUsername(name),
                 optionalUser -> this.handleLoadResult(optionalUser, name));
     }
 
@@ -114,7 +114,7 @@ public class UserDetailView extends AbstractDetailViewBase<UserResponseDto> {
     }
 
     private void loadGroupsAsync(final String userId) {
-        this.loadDataAsync(() -> {
+        this.loadLatestAsync(this.entityLoads, () -> {
             LOG.infof("Loading groups for user: %s", LogSanitizer.sanitize(userId));
             return this.userGroupService.getGroupsByUser(userId);
         }, groups -> {

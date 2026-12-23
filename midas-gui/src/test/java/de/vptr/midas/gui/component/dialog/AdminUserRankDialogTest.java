@@ -53,6 +53,16 @@ class AdminUserRankDialogTest extends AbstractDialogTest {
     }
 
     @Test
+    void open_shouldLimitTheNameAsTheApiDoes() {
+        final var dialog = new AdminUserRankDialog(this.userRankService, this.onSave, this.onAuthFailure);
+
+        dialog.open(null);
+
+        assertThat(findComponent(dialog, TextField.class, field -> "Name".equals(field.getLabel())).getMaxLength())
+                .isEqualTo(100);
+    }
+
+    @Test
     void saveRank_shouldUpdateExistingRank_whenOpenedWithDto() {
         final var dialog = new AdminUserRankDialog(this.userRankService, this.onSave, this.onAuthFailure);
         final var existingRank = MockDataUtil.createUserRankResponseDto();

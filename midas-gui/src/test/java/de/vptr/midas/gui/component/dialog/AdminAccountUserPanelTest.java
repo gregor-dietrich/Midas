@@ -1,24 +1,22 @@
 package de.vptr.midas.gui.component.dialog;
 
-import static de.vptr.midas.gui.util.UiTestUtil.findComponents;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.data.provider.DataProvider;
-import com.vaadin.flow.data.provider.Query;
-
-import de.vptr.midas.gui.dto.UserResponseDto;
-import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.service.AccountService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.MockDataUtil;
+import de.vptr.midas.gui.util.NotificationUtil;
 
 @ExtendWith(MockitoExtension.class)
 class AdminAccountUserPanelTest extends AbstractDialogTest {
@@ -30,17 +28,22 @@ class AdminAccountUserPanelTest extends AbstractDialogTest {
     UserService userService;
 
     @Test
-    @SuppressWarnings("unchecked")
-    void availableUsers_shouldLeaveAnExpiredSessionToTheErrorHandler() {
-        when(this.userService.getAllUsers(anyInt(), anyInt()))
-                .thenThrow(new AuthenticationException("Session expired"));
+    void addUser_shouldRefuseAnExistingUser_andAddAnother() {
+        final var member = MockDataUtil.createUserResponseDto("u1", "anna", "anna@example.org");
+        final var other = MockDataUtil.createUserResponseDto("u2", "ben", "ben@example.org");
+        when(this.accountService.getAssociatedUsers("1")).thenReturn(List.of(member));
+        when(this.userService.getAllUsers(anyInt(), anyInt())).thenReturn(List.of(member, other));
         final var panel = new AdminAccountUserPanel(this.accountService, this.userService);
         panel.open(MockDataUtil.createAccountResponseDto(1L, "Savings"));
 
-        final var provider =
-                (DataProvider<UserResponseDto, String>) findComponents(panel, ComboBox.class).get(0).getDataProvider();
+        addOfferedUser(panel, member);
 
-        assertThatExceptionOfType(AuthenticationException.class).isThrownBy(() -> provider.fetch(new Query<>()));
-        this.notificationMock.verifyNoInteractions();
+        this.notificationMock
+                .verify(() -> NotificationUtil.showWarning("User is already associated with this account"));
+        verify(this.accountService, never()).associateUserWithAccount(anyString(), anyString());
+
+        addOfferedUser(panel, other);
+
+        verify(this.accountService).associateUserWithAccount("1", "u2");
     }
 }

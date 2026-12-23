@@ -21,13 +21,14 @@ import de.vptr.midas.gui.component.dialog.AdminPaymentDialog;
 import de.vptr.midas.gui.component.layout.DateFilterLayout;
 import de.vptr.midas.gui.component.layout.IntegerFilterLayout;
 import de.vptr.midas.gui.component.layout.SearchLayout;
+import de.vptr.midas.gui.component.layout.UserFilterLayout;
 import de.vptr.midas.gui.dto.AccountResponseDto;
 import de.vptr.midas.gui.dto.PaymentDto;
 import de.vptr.midas.gui.dto.PaymentResponseDto;
 import de.vptr.midas.gui.service.AccountService;
 import de.vptr.midas.gui.service.PaymentService;
 import de.vptr.midas.gui.util.MidasErrorHandler;
-import de.vptr.midas.gui.util.UiConstants;
+import de.vptr.midas.gui.util.PaginationParamUtil;
 
 /** Admin view for managing payments. */
 @Route(value = "admin/payments", layout = AdminMainLayout.class)
@@ -54,7 +55,7 @@ public class AdminPaymentView extends AbstractAdminEntityView<PaymentResponseDto
     }
 
     private void loadAccountsAsync() {
-        this.loadDataAsync(() -> this.accountService.getAllAccounts(0, UiConstants.LARGE_PAGE_SIZE), accounts -> {
+        this.loadDataAsync(() -> this.accountService.getAllAccounts(), accounts -> {
             this.availableAccounts = accounts;
         }, throwable -> {
             this.availableAccounts = List.of();
@@ -96,12 +97,12 @@ public class AdminPaymentView extends AbstractAdminEntityView<PaymentResponseDto
 
     @Override
     protected void appendExtraFilters(final SearchLayout searchLayout, final DateFilterLayout dateFilterLayout,
-            final IntegerFilterLayout userFilterLayout) {
+            final UserFilterLayout userFilterLayout) {
         final var recentFilterLayout =
-                new IntegerFilterLayout(ignore -> this.loadRecentPayments(), "How many?", "Load Recent", "100px");
+                new IntegerFilterLayout(ignore -> this.loadRecentPayments(), "Load Recent", "How many?", "100px");
         this.limitField = recentFilterLayout.getIntegerField();
         this.limitField.setMin(1);
-        this.limitField.setMax(1000);
+        this.limitField.setMax(PaginationParamUtil.MAX_SIZE);
         this.limitField.setValue(10);
 
         searchLayout.add(recentFilterLayout, dateFilterLayout, userFilterLayout);
@@ -109,14 +110,12 @@ public class AdminPaymentView extends AbstractAdminEntityView<PaymentResponseDto
 
     private void loadRecentPayments() {
         final int limit = Objects.requireNonNull(this.limitField).getValue() != null ? this.limitField.getValue() : 10;
-        this.loadDataAsync(() -> this.paymentService.getRecentPayments(limit),
-                payments -> Objects.requireNonNull(this.grid).setItems(payments));
+        this.loadGridAsync(() -> this.paymentService.getRecentPayments(limit));
     }
 
     @Override
     protected void setupLazyDataProvider() {
-        Objects.requireNonNull(this.grid)
-                .setItems(query -> this.paymentService.getAllPayments(query.getPage(), query.getPageSize()).stream());
+        this.setLazyItems(query -> this.paymentService.getAllPayments(query.getPage(), query.getPageSize()).stream());
     }
 
     @Override
@@ -127,14 +126,12 @@ public class AdminPaymentView extends AbstractAdminEntityView<PaymentResponseDto
 
     @Override
     protected void executeDateRangeFilter(final LocalDate startDate, final LocalDate endDate) {
-        this.loadDataAsync(() -> this.paymentService.getPaymentsByDateRange(startDate, endDate),
-                payments -> Objects.requireNonNull(this.grid).setItems(payments));
+        this.loadGridAsync(() -> this.paymentService.getPaymentsByDateRange(startDate, endDate));
     }
 
     @Override
-    protected void executeUserFilter(final Integer userId) {
-        this.loadDataAsync(() -> this.paymentService.getPaymentsByUser(userId.toString()),
-                payments -> Objects.requireNonNull(this.grid).setItems(payments));
+    protected void executeUserFilter(final String userPublicId) {
+        this.loadGridAsync(() -> this.paymentService.getPaymentsByUser(userPublicId));
     }
 
     @Override
@@ -143,8 +140,7 @@ public class AdminPaymentView extends AbstractAdminEntityView<PaymentResponseDto
         layout.setSpacing(true);
         layout.add(new RefreshButton(ignore -> this.setupLazyDataProvider()),
                 new CreateButton(
-                        ignore -> Objects.requireNonNull(this.paymentDialog).open(null,
-                                this.availableAccounts != null ? this.availableAccounts : List.of()),
+                        ignore -> Objects.requireNonNull(this.paymentDialog).open(null, this.availableAccounts),
                         "Create Payment"));
         return layout;
     }
@@ -176,7 +172,7 @@ public class AdminPaymentView extends AbstractAdminEntityView<PaymentResponseDto
         layout.setSpacing(true);
 
         final var editButton = new EditButton(ignore -> Objects.requireNonNull(this.paymentDialog)
-                .open(PaymentDto.from(payment), this.availableAccounts != null ? this.availableAccounts : List.of()));
+                .open(PaymentDto.from(payment), this.availableAccounts));
         final var deleteButton = new DeleteButton(ignore -> this.handleDeletion(
                 () -> this.paymentService.deletePayment(Objects.requireNonNull(payment.getPublicId()))));
 

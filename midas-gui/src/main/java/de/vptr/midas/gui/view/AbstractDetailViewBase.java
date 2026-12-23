@@ -15,6 +15,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.router.BeforeEnterEvent;
 
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.LogSanitizer;
 import de.vptr.midas.gui.util.NotificationUtil;
 
@@ -23,6 +24,8 @@ public abstract class AbstractDetailViewBase<T> extends AbstractAuthenticatedPar
 
     private final Logger log = Logger.getLogger(this.getClass());
 
+    protected final LoadOrder entityLoads = new LoadOrder();
+
     protected AbstractDetailViewBase() {
         super();
     }
@@ -30,6 +33,8 @@ public abstract class AbstractDetailViewBase<T> extends AbstractAuthenticatedPar
     @Override
     protected void onBeforeEnterAuthenticated(final BeforeEnterEvent event) {
         this.removeAll();
+        // The router reuses this view for another entity: the previous one must not show up when it arrives late.
+        this.entityLoads.overtakeAll();
 
         final var backButton = new Button("← Back to " + this.getEntityPluralName(),
                 ignore -> this.getUI().ifPresent(ui -> ui.navigate(this.getBackNavigationTarget())));

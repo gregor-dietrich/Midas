@@ -35,12 +35,12 @@ public class PostCategoryService {
     @Inject
     AuthService authService;
 
-    /** Returns the all categories. */
+    /** Returns all categories. */
     public List<PostCategoryResponseDto> getAllCategories() {
         LOG.debug("Fetching all categories");
         return ServiceHelper.execute(
-                () -> this.categoryClient.getAllCategories(GetAllCategoriesRequest.newInstance()
-                        .page(PaginationParamUtil.DEFAULT_PAGE).size(PaginationParamUtil.MAX_SIZE)),
+                () -> PaginationParamUtil.fetchAllPages((page, size) -> this.categoryClient
+                        .getAllCategories(GetAllCategoriesRequest.newInstance().page(page).size(size))),
                 this.authService, LOG, "fetching categories");
     }
 

@@ -1,20 +1,15 @@
 package de.vptr.midas.gui.component.dialog;
 
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import jakarta.annotation.Nullable;
 
-import org.jboss.logging.Logger;
-
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.data.provider.Query;
 import com.vaadin.flow.function.ValueProvider;
 
 import de.vptr.midas.gui.component.button.RemoveUserButton;
 import de.vptr.midas.gui.dto.UserDto;
 import de.vptr.midas.gui.dto.UserGroupResponseDto;
-import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.service.UserGroupService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
@@ -25,15 +20,12 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
         justification = "Service reference intentionally stored for runtime behavior")
 public class AdminUserGroupMemberPanel extends AbstractUserAssociationPanel<UserGroupResponseDto, UserDto> {
 
-    private static final Logger LOG = Logger.getLogger(AdminUserGroupMemberPanel.class);
-
     private final transient UserGroupService groupService;
-    private final transient UserService userService;
 
     /** Creates a new AdminUserGroupMemberPanel. */
     public AdminUserGroupMemberPanel(final UserGroupService groupService, final UserService userService) {
+        super(userService);
         this.groupService = groupService;
-        this.userService = userService;
     }
 
     /** Opens the member panel for the selected user group. */
@@ -78,25 +70,6 @@ public class AdminUserGroupMemberPanel extends AbstractUserAssociationPanel<User
     }
 
     @Override
-    protected void loadAvailableUsers() {
-        try {
-            final var allUsers = this.userService.getAllUsers(0, 100);
-
-            final var currentUsers = Objects.requireNonNull(this.userGrid).getDataProvider().fetch(new Query<>())
-                    .collect(Collectors.toList());
-            final var currentUserIds = currentUsers.stream().map(UserDto::getPublicId).collect(Collectors.toSet());
-
-            final var availableUsers = allUsers.stream().filter(user -> !currentUserIds.contains(user.getPublicId()))
-                    .collect(Collectors.toList());
-
-            Objects.requireNonNull(this.availableUsersCombo).setItems(availableUsers);
-        } catch (final ServiceException e) {
-            LOG.error("Error loading available users", e);
-            NotificationUtil.showError("Error loading available users");
-        }
-    }
-
-    @Override
     protected void addUser() {
         final var maybeUser = this.acquireSelectedUser("User is already a member of this group");
         if (maybeUser.isEmpty()) {
@@ -110,7 +83,6 @@ public class AdminUserGroupMemberPanel extends AbstractUserAssociationPanel<User
                     selectedUser.getPublicId());
             NotificationUtil.showSuccess("User added to group successfully");
             this.loadAssociatedUsers();
-            this.loadAvailableUsers();
             combo.clear();
         }, "Adding user to group failed. Please try again.");
     }
@@ -121,7 +93,6 @@ public class AdminUserGroupMemberPanel extends AbstractUserAssociationPanel<User
                     Objects.requireNonNull(user.getPublicId()));
             NotificationUtil.showSuccess("User removed from group successfully");
             this.loadAssociatedUsers();
-            this.loadAvailableUsers();
         }, "Removing user from group failed. Please try again.");
     }
 }

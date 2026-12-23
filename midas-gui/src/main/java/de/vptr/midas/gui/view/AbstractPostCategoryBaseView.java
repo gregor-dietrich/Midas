@@ -20,6 +20,7 @@ import com.vaadin.flow.router.BeforeEnterObserver;
 
 import de.vptr.midas.gui.dto.PostCategoryResponseDto;
 import de.vptr.midas.gui.service.PostCategoryService;
+import de.vptr.midas.gui.util.LoadOrder;
 
 /** Base view for post category hierarchies shared between normal and admin views. */
 public abstract class AbstractPostCategoryBaseView extends AbstractAsyncDataView implements BeforeEnterObserver {
@@ -33,6 +34,8 @@ public abstract class AbstractPostCategoryBaseView extends AbstractAsyncDataView
     protected TreeGrid<PostCategoryResponseDto> treeGrid;
     @Nullable
     protected transient List<PostCategoryResponseDto> allCategories;
+
+    private final LoadOrder treeLoads = new LoadOrder();
 
     protected AbstractPostCategoryBaseView() {
         this.setSizeFull();
@@ -58,7 +61,7 @@ public abstract class AbstractPostCategoryBaseView extends AbstractAsyncDataView
     protected void loadCategoriesAsync() {
         LOG.info("Starting async category loading");
 
-        this.loadDataAsync(() -> this.categoryService.getAllCategories(), categories -> {
+        this.loadLatestAsync(this.treeLoads, () -> this.categoryService.getAllCategories(), categories -> {
             LOG.infof("Successfully loaded %s categories", categories.size());
             this.allCategories = categories;
             this.updateTreeGrid();

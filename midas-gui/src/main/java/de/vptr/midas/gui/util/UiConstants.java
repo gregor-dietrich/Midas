@@ -35,7 +35,4 @@ public final class UiConstants {
 
     /** Default page size for general list queries. */
     public static final int DEFAULT_PAGE_SIZE = 50;
-
-    /** Large page size for dropdown / combobox data loading. */
-    public static final int LARGE_PAGE_SIZE = 200;
 }

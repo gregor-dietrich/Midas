@@ -1,5 +1,6 @@
 package de.vptr.midas.gui.component.dialog;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -74,14 +75,14 @@ public class AdminPostDialog extends AbstractAdminEntityDialogBase<PostDto> {
         final var commentableField = new Checkbox("Commentable");
 
         final var categoryField = new ComboBox<PostCategoryResponseDto>("Category");
-        categoryField.setItems(availableCategories != null ? availableCategories : List.of());
+        final var categories = withSavedCategory(availableCategories, bean);
+        categoryField.setItems(categories);
         categoryField.setItemLabelGenerator(PostCategoryResponseDto::getName);
         categoryField.setPlaceholder("(none)");
         categoryField.setClearButtonVisible(true);
         categoryField.setInvalid(false);
 
-        bindPostFields(b, titleField, contentField, publishedField, commentableField, categoryField,
-                availableCategories);
+        bindPostFields(b, titleField, contentField, publishedField, commentableField, categoryField, categories);
 
         form.add(titleField, contentField, categoryField, publishedField, commentableField);
 
@@ -107,27 +108,36 @@ public class AdminPostDialog extends AbstractAdminEntityDialogBase<PostDto> {
 
     private static void bindPostFields(final Binder<PostDto> b, final TextField titleField, final TextArea contentField,
             final Checkbox publishedField, final Checkbox commentableField,
-            final ComboBox<PostCategoryResponseDto> categoryField,
-            @Nullable final List<PostCategoryResponseDto> availableCategories) {
+            final ComboBox<PostCategoryResponseDto> categoryField, final List<PostCategoryResponseDto> categories) {
         b.forField(titleField).withValidator(value -> value != null && !value.trim().isEmpty(), "Title is required")
                 .bind(PostDto::getTitle, PostDto::setTitle);
         b.forField(contentField).withValidator(value -> value != null && !value.trim().isEmpty(), "Content is required")
                 .bind(PostDto::getContent, PostDto::setContent);
         b.bind(publishedField, p -> Boolean.TRUE.equals(p.isPublished()), PostDto::setPublished);
         b.bind(commentableField, p -> Boolean.TRUE.equals(p.isCommentable()), PostDto::setCommentable);
-        b.bind(categoryField, p -> findCategoryByPublicId(availableCategories, p.getCategoryPublicId()),
+        b.bind(categoryField, p -> findCategoryByPublicId(categories, p.getCategoryPublicId()),
                 AdminPostDialog::applyCategorySelection);
     }
 
+    /** The list to choose from, with the post's category added if it is missing, so that saving keeps it. */
+    private static List<PostCategoryResponseDto>
+            withSavedCategory(@Nullable final List<PostCategoryResponseDto> availableCategories, final PostDto post) {
+        final var categories = new ArrayList<>(availableCategories != null ? availableCategories : List.of());
+        final var id = post.getCategoryPublicId();
+        if (id != null && findCategoryByPublicId(categories, id) == null) {
+            categories.add(new PostCategoryResponseDto().publicId(id)
+                    .name(Objects.requireNonNullElse(post.getCategoryName(), id)));
+        }
+        return categories;
+    }
+
     @Nullable
-    private static PostCategoryResponseDto findCategoryByPublicId(
-            @Nullable final List<PostCategoryResponseDto> availableCategories,
+    private static PostCategoryResponseDto findCategoryByPublicId(final List<PostCategoryResponseDto> categories,
             @Nullable final String categoryPublicId) {
-        if (categoryPublicId == null || availableCategories == null) {
+        if (categoryPublicId == null) {
             return null;
         }
-        return availableCategories.stream().filter(cat -> cat.getPublicId().equals(categoryPublicId)).findFirst()
-                .orElse(null);
+        return categories.stream().filter(cat -> cat.getPublicId().equals(categoryPublicId)).findFirst().orElse(null);
     }
 
     private static void applyCategorySelection(final PostDto post, @Nullable final PostCategoryResponseDto value) {

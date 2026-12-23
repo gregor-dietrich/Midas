@@ -20,6 +20,7 @@ import de.vptr.midas.gui.dto.PostCategoryResponseDto;
 import de.vptr.midas.gui.dto.PostResponseDto;
 import de.vptr.midas.gui.service.PostCategoryService;
 import de.vptr.midas.gui.service.PostService;
+import de.vptr.midas.gui.util.LoadOrder;
 import de.vptr.midas.gui.util.LogSanitizer;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 import de.vptr.midas.gui.util.NotificationUtil;
@@ -45,8 +46,12 @@ public class PostCategoryDetailView extends AbstractAuthenticatedParameterView {
     @Nullable
     private transient PostCategoryResponseDto category;
 
+    private final LoadOrder categoryLoads = new LoadOrder();
+
     @Override
     protected void onBeforeEnterAuthenticated(final BeforeEnterEvent event) {
+        this.removeAll();
+        this.categoryLoads.overtakeAll();
         if (this.identifier != null) {
             this.resolveCategoryAsync(this.identifier);
         }
@@ -56,7 +61,7 @@ public class PostCategoryDetailView extends AbstractAuthenticatedParameterView {
     private void resolveCategoryAsync(final String identifier) {
         LOG.infof("Resolving category for identifier: %s", LogSanitizer.sanitize(identifier));
 
-        this.loadDataAsync(() -> {
+        this.loadLatestAsync(this.categoryLoads, () -> {
             final var opt = this.categoryService.getCategoryById(identifier);
             if (opt.isPresent()) {
                 return opt.get();
@@ -74,7 +79,7 @@ public class PostCategoryDetailView extends AbstractAuthenticatedParameterView {
             this.category = resolvedCategory;
             this.buildUi();
             this.loadPostsAsync();
-        }, MidasErrorHandler::handleInUiContext, 30);
+        });
     }
 
     private void buildUi() {
@@ -119,12 +124,13 @@ public class PostCategoryDetailView extends AbstractAuthenticatedParameterView {
         final var grid = Objects.requireNonNull(this.postGrid);
         LOG.infof("Loading posts for category: %s", LogSanitizer.sanitize(cat.getName()));
 
-        this.loadDataAsync(() -> this.postService.getPostsByCategory(cat.getPublicId()), posts -> {
-            LOG.infof("Successfully loaded %s posts", posts.size());
-            grid.setItems(posts);
-        }, throwable -> {
-            grid.setEmptyStateText("Posts could not be loaded.");
-            MidasErrorHandler.handleInUiContext(throwable);
-        }, 30);
+        this.loadLatestAsync(this.categoryLoads, () -> this.postService.getPostsByCategory(cat.getPublicId()),
+                posts -> {
+                    LOG.infof("Successfully loaded %s posts", posts.size());
+                    grid.setItems(posts);
+                }, throwable -> {
+                    grid.setEmptyStateText("Posts could not be loaded.");
+                    MidasErrorHandler.handleInUiContext(throwable);
+                });
     }
 }

@@ -24,14 +24,13 @@ import de.vptr.midas.gui.component.button.RefreshButton;
 import de.vptr.midas.gui.component.dialog.AdminPostCommentPanel;
 import de.vptr.midas.gui.component.dialog.AdminPostDialog;
 import de.vptr.midas.gui.component.layout.DateFilterLayout;
-import de.vptr.midas.gui.component.layout.IntegerFilterLayout;
 import de.vptr.midas.gui.component.layout.SearchLayout;
+import de.vptr.midas.gui.component.layout.UserFilterLayout;
 import de.vptr.midas.gui.dto.PostCategoryResponseDto;
 import de.vptr.midas.gui.dto.PostResponseDto;
 import de.vptr.midas.gui.service.PostCategoryService;
 import de.vptr.midas.gui.service.PostCommentService;
 import de.vptr.midas.gui.service.PostService;
-import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.MidasErrorHandler;
 
 /** Admin view for managing posts. */
@@ -43,9 +42,6 @@ public class AdminPostView extends AbstractAdminEntityView<PostResponseDto> {
 
     @Inject
     transient PostCategoryService postCategoryService;
-
-    @Inject
-    transient UserService userService;
 
     @Inject
     transient PostCommentService postCommentService;
@@ -110,7 +106,7 @@ public class AdminPostView extends AbstractAdminEntityView<PostResponseDto> {
 
     @Override
     protected void appendExtraFilters(final SearchLayout searchLayout, final DateFilterLayout dateFilterLayout,
-            final IntegerFilterLayout userFilterLayout) {
+            final UserFilterLayout userFilterLayout) {
         this.showPublishedButton =
                 new Button("Show Published Only", ignore -> this.setupLazyDataProviderPublishedPosts());
         this.showPublishedButton.addThemeVariants(ButtonVariant.LUMO_CONTRAST);
@@ -119,14 +115,12 @@ public class AdminPostView extends AbstractAdminEntityView<PostResponseDto> {
     }
 
     private void setupLazyDataProviderPublishedPosts() {
-        Objects.requireNonNull(this.grid)
-                .setItems(query -> this.postService.getPublishedPosts(query.getPage(), query.getPageSize()).stream());
+        this.setLazyItems(query -> this.postService.getPublishedPosts(query.getPage(), query.getPageSize()).stream());
     }
 
     @Override
     protected void setupLazyDataProvider() {
-        Objects.requireNonNull(this.grid)
-                .setItems(query -> this.postService.getAllPosts(query.getPage(), query.getPageSize()).stream());
+        this.setLazyItems(query -> this.postService.getAllPosts(query.getPage(), query.getPageSize()).stream());
     }
 
     @Override
@@ -137,14 +131,12 @@ public class AdminPostView extends AbstractAdminEntityView<PostResponseDto> {
 
     @Override
     protected void executeDateRangeFilter(final LocalDate startDate, final LocalDate endDate) {
-        this.loadDataAsync(() -> this.postService.getPostsByDateRange(startDate, endDate),
-                posts -> Objects.requireNonNull(this.grid).setItems(posts));
+        this.loadGridAsync(() -> this.postService.getPostsByDateRange(startDate, endDate));
     }
 
     @Override
-    protected void executeUserFilter(final Integer userId) {
-        this.loadDataAsync(() -> this.postService.getPostsByUser(userId.toString()),
-                posts -> Objects.requireNonNull(this.grid).setItems(posts));
+    protected void executeUserFilter(final String userPublicId) {
+        this.loadGridAsync(() -> this.postService.getAllPostsByUser(userPublicId));
     }
 
     @Override

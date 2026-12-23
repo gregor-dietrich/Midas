@@ -40,6 +40,7 @@ public class AdminUserRankDialog extends AbstractAdminEntityDialogBase<UserRankD
 
         final var form = this.createResponsiveFormLayout();
         final var nameField = this.createAndBindRequiredNameField(UserRankDto::getName, UserRankDto::setName);
+        nameField.setMaxLength(100);
 
         form.add(nameField);
 

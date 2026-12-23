@@ -71,7 +71,7 @@ class PostCategoryServiceHttpContractTest extends AbstractHttpContractTest {
                 categoryLookup("/categories", Map.of("page", "0", "size", "100"), s -> s.getAllCategories()));
     }
 
-    /** {@code getAllCategories} always asks for the first page at the maximum page size. */
+    /** {@code getAllCategories} asks for pages at the maximum page size. */
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("categoryLookups")
     void categoryLookups_mapPayloadAndSendQuery(final String suffix, final Map<String, String> query,
@@ -84,6 +84,17 @@ class PostCategoryServiceHttpContractTest extends AbstractHttpContractTest {
         final var received = StubBackend.onlyRequest();
         assertThat(received.path()).endsWith(suffix);
         assertThat(received.queryParams()).isEqualTo(query);
+    }
+
+    @Test
+    void getAllCategories_returnsEveryPage() {
+        stubTwoPages("/categories", CATEGORY_JSON, CATEGORY_JSON.replace("Hardware", "Software"));
+
+        assertThat(this.categoryService.getAllCategories()).hasSize(101).last().hasFieldOrPropertyWithValue("name",
+                "Software");
+
+        assertThat(StubBackend.requests()).extracting(StubBackend.Recorded::queryParams)
+                .containsExactly(Map.of("page", "0", "size", "100"), Map.of("page", "1", "size", "100"));
     }
 
     @Test

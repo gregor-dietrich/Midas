@@ -18,11 +18,9 @@ import de.vptr.midas.gui.component.button.ManageUsersButton;
 import de.vptr.midas.gui.component.button.RefreshButton;
 import de.vptr.midas.gui.component.dialog.AdminAccountDialog;
 import de.vptr.midas.gui.component.dialog.AdminAccountUserPanel;
-import de.vptr.midas.gui.component.layout.IntegerFilterLayout;
 import de.vptr.midas.gui.component.layout.SearchLayout;
 import de.vptr.midas.gui.dto.AccountResponseDto;
 import de.vptr.midas.gui.service.AccountService;
-import de.vptr.midas.gui.service.UserService;
 
 /** Admin view for managing accounts. */
 @Route(value = "admin/accounts", layout = AdminMainLayout.class)
@@ -30,9 +28,6 @@ public class AdminAccountView extends AbstractAdminEntityView<AccountResponseDto
 
     @Inject
     transient AccountService accountService;
-
-    @Inject
-    transient UserService userService;
 
     @Nullable
     private AdminAccountDialog accountDialog;
@@ -71,17 +66,12 @@ public class AdminAccountView extends AbstractAdminEntityView<AccountResponseDto
 
     @Override
     protected void addCustomFilterLayouts(final SearchLayout searchLayout) {
-        final var filterLayout =
-                new IntegerFilterLayout(ignore -> this.filterByUser(), "Enter ID...", "Filter by User");
-
-        this.userIdField = filterLayout.getIntegerField();
-        searchLayout.add(filterLayout);
+        searchLayout.add(this.createUserFilterLayout());
     }
 
     @Override
-    protected void executeUserFilter(final Integer userId) {
-        this.loadDataAsync(() -> this.accountService.getAccountsByUser(userId.toString()),
-                accounts -> Objects.requireNonNull(this.grid).setItems(accounts));
+    protected void executeUserFilter(final String userPublicId) {
+        this.loadGridAsync(() -> this.accountService.getAccountsByUser(userPublicId));
     }
 
     @Override
@@ -93,8 +83,7 @@ public class AdminAccountView extends AbstractAdminEntityView<AccountResponseDto
 
     @Override
     protected void setupLazyDataProvider() {
-        Objects.requireNonNull(this.grid)
-                .setItems(query -> this.accountService.getAllAccounts(query.getPage(), query.getPageSize()).stream());
+        this.setLazyItems(query -> this.accountService.getAllAccounts(query.getPage(), query.getPageSize()).stream());
     }
 
     @Override
@@ -144,6 +133,6 @@ public class AdminAccountView extends AbstractAdminEntityView<AccountResponseDto
 
     @Override
     protected void executeDateRangeFilter(final LocalDate startDate, final LocalDate endDate) {
-        // Not used: this view uses only user-ID filtering
+        // Not used: this view has no date filter
     }
 }

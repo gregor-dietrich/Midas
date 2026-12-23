@@ -12,8 +12,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 /** Layout for integer filter. */
 public class IntegerFilterLayout extends HorizontalLayout {
 
-    private static final String DEFAULT_WIDTH = "150px";
-
     private final IntegerField integerField;
 
     /** Initializes IntegerFilterLayout. */
@@ -28,11 +26,6 @@ public class IntegerFilterLayout extends HorizontalLayout {
         final var button = new FilterButton(filterAction, tooltipText);
 
         this.add(this.integerField, button);
-    }
-
-    public IntegerFilterLayout(final ComponentEventListener<ClickEvent<Button>> filterAction, final String tooltipText,
-            final String fieldLabel) {
-        this(filterAction, tooltipText, fieldLabel, DEFAULT_WIDTH);
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP",

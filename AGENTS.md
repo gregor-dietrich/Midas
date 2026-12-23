@@ -356,6 +356,13 @@ commit and run both again, until a final pass succeeds.
   both GUI and API levels. A GUI lookup that needs the complete list loads it
   with `PaginationParamUtil.fetchAllPages`, whose Javadoc says what the endpoint
   must do, such as sort by a unique key (`created` alone ties).
+- **Overlapping loads**: a GUI list, chart or detail page that can be loaded
+  again while a load still runs uses `loadLatestAsync` or `searchLatestAsync`,
+  so that a late answer never replaces a newer one. All loads of one list or
+  chart share one `LoadOrder`. A view that the router reuses for another item
+  calls `overtakeAll()` when it is entered. Views based on
+  `AbstractAdminEntityView` fill their grid only through `loadGridAsync`,
+  `executeAsyncSearch` and `setLazyItems`.
 - **Security**: Basic Auth with BCrypt. The GUI stores backend credentials
   behind an opaque session ID.
 - **Session at sign-in**: the click on Login ends the servlet session, starts a

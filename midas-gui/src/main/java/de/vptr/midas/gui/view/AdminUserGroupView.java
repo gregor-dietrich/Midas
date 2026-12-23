@@ -18,11 +18,9 @@ import de.vptr.midas.gui.component.button.ManageUsersButton;
 import de.vptr.midas.gui.component.button.RefreshButton;
 import de.vptr.midas.gui.component.dialog.AdminUserGroupDialog;
 import de.vptr.midas.gui.component.dialog.AdminUserGroupMemberPanel;
-import de.vptr.midas.gui.component.layout.IntegerFilterLayout;
 import de.vptr.midas.gui.component.layout.SearchLayout;
 import de.vptr.midas.gui.dto.UserGroupResponseDto;
 import de.vptr.midas.gui.service.UserGroupService;
-import de.vptr.midas.gui.service.UserService;
 
 /** Admin view for managing user groups. */
 @Route(value = "admin/user-groups", layout = AdminMainLayout.class)
@@ -30,9 +28,6 @@ public class AdminUserGroupView extends AbstractAdminEntityView<UserGroupRespons
 
     @Inject
     transient UserGroupService groupService;
-
-    @Inject
-    transient UserService userService;
 
     @Nullable
     private AdminUserGroupDialog groupDialog;
@@ -71,16 +66,12 @@ public class AdminUserGroupView extends AbstractAdminEntityView<UserGroupRespons
 
     @Override
     protected void addCustomFilterLayouts(final SearchLayout searchLayout) {
-        final var userFilterLayout =
-                new IntegerFilterLayout(ignore -> this.filterByUser(), "Enter User ID...", "Filter by User");
-        this.userIdField = userFilterLayout.getIntegerField();
-        searchLayout.add(userFilterLayout);
+        searchLayout.add(this.createUserFilterLayout());
     }
 
     @Override
-    protected void executeUserFilter(final Integer userId) {
-        this.loadDataAsync(() -> this.groupService.getGroupsByUser(userId.toString()),
-                result -> Objects.requireNonNull(this.grid).setItems(result));
+    protected void executeUserFilter(final String userPublicId) {
+        this.loadGridAsync(() -> this.groupService.getGroupsByUser(userPublicId));
     }
 
     @Override
@@ -92,8 +83,7 @@ public class AdminUserGroupView extends AbstractAdminEntityView<UserGroupRespons
 
     @Override
     protected void setupLazyDataProvider() {
-        Objects.requireNonNull(this.grid)
-                .setItems(query -> this.groupService.getAllGroups(query.getPage(), query.getPageSize()).stream());
+        this.setLazyItems(query -> this.groupService.getAllGroups(query.getPage(), query.getPageSize()).stream());
     }
 
     @Override
@@ -142,6 +132,6 @@ public class AdminUserGroupView extends AbstractAdminEntityView<UserGroupRespons
 
     @Override
     protected void executeDateRangeFilter(final LocalDate startDate, final LocalDate endDate) {
-        // Not used: this view uses only user-ID filtering
+        // Not used: this view has no date filter
     }
 }

@@ -5,7 +5,6 @@ import java.util.Objects;
 import java.util.function.Function;
 
 import jakarta.annotation.Nullable;
-import jakarta.inject.Inject;
 
 import org.vaadin.lineawesome.LineAwesomeIcon;
 
@@ -22,14 +21,10 @@ import de.vptr.midas.gui.component.button.EditButton;
 import de.vptr.midas.gui.component.button.RefreshButton;
 import de.vptr.midas.gui.component.dialog.AdminUserRankDialog;
 import de.vptr.midas.gui.dto.UserRankResponseDto;
-import de.vptr.midas.gui.service.UserRankService;
 
 /** Admin view for managing user ranks and permissions. */
 @Route(value = "admin/user-ranks", layout = AdminMainLayout.class)
 public class AdminUserRankView extends AbstractAdminEntityView<UserRankResponseDto> {
-
-    @Inject
-    transient UserRankService rankService;
 
     @Nullable
     private AdminUserRankDialog rankDialog;
@@ -71,21 +66,19 @@ public class AdminUserRankView extends AbstractAdminEntityView<UserRankResponseD
 
     @Override
     protected void initAdditionalComponents() {
-        this.rankDialog =
-                new AdminUserRankDialog(this.rankService, this::setupLazyDataProvider, this.getAuthFailureRunnable());
+        this.rankDialog = new AdminUserRankDialog(this.userRankService, this::setupLazyDataProvider,
+                this.getAuthFailureRunnable());
     }
 
     @Override
     protected void setupLazyDataProvider() {
-        this.loadDataAsync(() -> this.rankService.getAllRanks(), ranks -> {
-            Objects.requireNonNull(this.grid).setItems(ranks);
-        });
+        this.loadGridAsync(() -> this.userRankService.getAllRanks());
     }
 
     @Override
     protected void executeSearch() {
         final String query = Objects.requireNonNull(this.searchField).getValue();
-        this.executeAsyncSearch(query, q -> this.rankService.searchRanks(q.trim()));
+        this.executeAsyncSearch(query, q -> this.userRankService.searchRanks(q.trim()));
     }
 
     @Override
@@ -186,7 +179,7 @@ public class AdminUserRankView extends AbstractAdminEntityView<UserRankResponseD
 
         final var editButton = new EditButton(ignore -> Objects.requireNonNull(this.rankDialog).open(rank));
         final var deleteButton = new DeleteButton(ignore -> this.handleDeletion(() -> {
-            this.rankService.deleteRank(Objects.requireNonNull(rank.getPublicId()));
+            this.userRankService.deleteRank(Objects.requireNonNull(rank.getPublicId()));
         }));
 
         layout.add(editButton, deleteButton);
@@ -199,7 +192,7 @@ public class AdminUserRankView extends AbstractAdminEntityView<UserRankResponseD
     }
 
     @Override
-    protected void executeUserFilter(final Integer userId) {
+    protected void executeUserFilter(final String userPublicId) {
         // Not used: hasDateAndUserFilters() returns false
     }
 }

@@ -1,6 +1,7 @@
 package de.vptr.midas.gui.component.dialog;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -43,14 +44,16 @@ public class AdminPaymentDialog extends AbstractAdminEntityDialogBase<PaymentDto
         this.binder = b;
 
         final var form = this.createResponsiveFormLayout();
-        final var accounts = availableAccounts != null ? availableAccounts : List.<AccountResponseDto>of();
+        final var accounts = new ArrayList<>(availableAccounts != null ? availableAccounts : List.of());
+        addIfMissing(accounts, bean.getSourceAccountPublicId(), bean.getSourceAccountName());
+        addIfMissing(accounts, bean.getTargetAccountPublicId(), bean.getTargetAccountName());
 
         final var sourceAccountField = createAccountComboBox("Source Account", "Select source account...", accounts);
         final var targetAccountField = createAccountComboBox("Target Account", "Select target account...", accounts);
         final var amountField = new BigDecimalField("Amount");
         final var dateField = new DatePicker("Payment Date");
         final var commentField = new TextField("Comment");
-        commentField.setMaxLength(255);
+        commentField.setMaxLength(1000);
 
         amountField.setInvalid(false);
         dateField.setInvalid(false);
@@ -64,6 +67,14 @@ public class AdminPaymentDialog extends AbstractAdminEntityDialogBase<PaymentDto
         applyInitialAccounts(bean, sourceAccountField, targetAccountField, accounts);
 
         this.initDialogLayout(payment != null ? "Edit Payment" : "Create Payment", form);
+    }
+
+    /** Adds a saved account that the list lacks, so that saving keeps it. */
+    private static void addIfMissing(final List<AccountResponseDto> accounts, @Nullable final String publicId,
+            @Nullable final String name) {
+        if (publicId != null && findAccountByPublicId(accounts, publicId) == null) {
+            accounts.add(new AccountResponseDto().publicId(publicId).name(Objects.requireNonNullElse(name, "")));
+        }
     }
 
     private static ComboBox<AccountResponseDto> createAccountComboBox(final String label, final String placeholder,

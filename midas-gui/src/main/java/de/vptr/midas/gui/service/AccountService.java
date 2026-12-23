@@ -57,9 +57,18 @@ public class AccountService {
     @Inject
     AuthService authService;
 
-    /** Returns the all accounts. */
-    public List<AccountResponseDto> getAllAccounts(final Integer page, final Integer size) {
+    /** Returns all accounts. */
+    public List<AccountResponseDto> getAllAccounts() {
         LOG.debug("Fetching all accounts");
+        return ServiceHelper.execute(
+                () -> PaginationParamUtil.fetchAllPages((page, size) -> this.accountClient
+                        .getAllAccounts(GetAllAccountsRequest.newInstance().page(page).size(size))),
+                this.authService, LOG, "fetching accounts");
+    }
+
+    /** Returns one page of accounts. */
+    public List<AccountResponseDto> getAllAccounts(final Integer page, final Integer size) {
+        LOG.debug("Fetching a page of accounts");
         final Integer safePage = PaginationParamUtil.sanitizePage(page);
         final Integer safeSize = PaginationParamUtil.sanitizeSize(size);
         return ServiceHelper.execute(

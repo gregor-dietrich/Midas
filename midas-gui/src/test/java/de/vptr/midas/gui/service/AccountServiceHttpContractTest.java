@@ -153,6 +153,17 @@ class AccountServiceHttpContractTest extends AbstractHttpContractTest {
     }
 
     @Test
+    void getAllAccounts_returnsEveryPage() {
+        stubTwoPages("/accounts", ACCOUNT_JSON, ACCOUNT_JSON.replace("Cash", "Bank"));
+
+        assertThat(this.accountService.getAllAccounts()).hasSize(101).last().hasFieldOrPropertyWithValue("name",
+                "Bank");
+
+        assertThat(StubBackend.requests()).extracting(StubBackend.Recorded::queryParams)
+                .containsExactly(Map.of("page", "0", "size", "100"), Map.of("page", "1", "size", "100"));
+    }
+
+    @Test
     void createAccount_returnsCreatedAccount_on201() {
         StubBackend.stub("POST", "/accounts", 201, ACCOUNT_JSON);
 
