@@ -53,7 +53,8 @@ CREATE TABLE users (
     username VARCHAR(255) UNIQUE NOT NULL CHECK (username = LOWER(username)),
     password VARCHAR(255) NOT NULL,
     rank_id BIGINT NOT NULL,
-    email VARCHAR(500) DEFAULT NULL,
+    -- Encrypted and Base64-encoded: 1063 characters for 255 characters of up to three UTF-8 bytes each
+    email VARCHAR(1063) DEFAULT NULL,
     email_blind_index VARCHAR(255) UNIQUE DEFAULT NULL,
     banned BOOLEAN NOT NULL DEFAULT FALSE,
     activated BOOLEAN NOT NULL DEFAULT FALSE,

@@ -84,7 +84,7 @@ public class PaymentService {
     /** Returns all payments with the given pagination. */
     public List<PaymentResponseDto> getAllPayments(final int page, final int size) {
         return PaymentEntity.find(
-                "SELECT p FROM PaymentEntity p LEFT JOIN FETCH p.targetAccount LEFT JOIN FETCH p.sourceAccount LEFT JOIN FETCH p.user ORDER BY p.date DESC")
+                "SELECT p FROM PaymentEntity p LEFT JOIN FETCH p.targetAccount LEFT JOIN FETCH p.sourceAccount LEFT JOIN FETCH p.user ORDER BY p.date DESC, p.id DESC")
                 .page(page, size).list().stream().map(entity -> new PaymentResponseDto((PaymentEntity) entity))
                 .toList();
     }
@@ -132,9 +132,7 @@ public class PaymentService {
 
     /** Returns the most recent payments up to the given limit. */
     public List<PaymentResponseDto> findRecentPayments(final int limit) {
-        return PaymentEntity.find(
-                "SELECT p FROM PaymentEntity p LEFT JOIN FETCH p.targetAccount LEFT JOIN FETCH p.sourceAccount LEFT JOIN FETCH p.user ORDER BY p.date DESC")
-                .page(0, limit).list().stream().map(entity -> new PaymentResponseDto((PaymentEntity) entity)).toList();
+        return this.getAllPayments(0, limit);
     }
 
     /** Returns the total payment amount for the given user publicId. */
@@ -365,7 +363,7 @@ public class PaymentService {
                 WHERE LOWER(p.comment) LIKE ?1 ESCAPE '\\' \
                 OR LOWER(p.sourceAccount.name) LIKE ?1 ESCAPE '\\' \
                 OR LOWER(p.targetAccount.name) LIKE ?1 ESCAPE '\\' \
-                ORDER BY p.date DESC""", searchTerm)).list();
+                ORDER BY p.date DESC, p.id DESC""", searchTerm)).list();
 
         return payments.stream().map(PaymentResponseDto::new).toList();
     }

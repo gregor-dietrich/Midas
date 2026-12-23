@@ -14,6 +14,7 @@ import de.vptr.midas.api.dto.AccountResponseDto;
 import de.vptr.midas.api.entity.AccountEntity;
 import de.vptr.midas.api.entity.PaymentEntity;
 import de.vptr.midas.api.util.SearchQueryUtil;
+import io.quarkus.panache.common.Sort;
 
 /** Service for account CRUD business logic. */
 @ApplicationScoped
@@ -29,7 +30,7 @@ public class AccountService {
 
     /** Returns all accounts with the given pagination. */
     public List<AccountResponseDto> getAllAccounts(final int page, final int size) {
-        final List<AccountEntity> accounts = AccountEntity.findAll().page(page, size).list();
+        final List<AccountEntity> accounts = AccountEntity.findAll(Sort.by("id")).page(page, size).list();
         return this.accountResponseAssembler.toAccountResponseDtos(accounts);
     }
 

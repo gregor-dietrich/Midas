@@ -9,6 +9,7 @@ import jakarta.annotation.Nullable;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -347,7 +348,8 @@ public class AccountResource {
     @APIResponseSchema(value = AccountResponseDto.class, responseCode = "201", responseDescription = "Account created")
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response createAccount(@Valid final AccountDto accountDto) {
+    public Response
+            createAccount(@NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final AccountDto accountDto) {
         final var created = this.accountService.createAccount(accountDto);
         return ResponseUtil.created(created);
     }
@@ -361,7 +363,8 @@ public class AccountResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response updateAccount(@PathParam("publicId") final String publicId, @Valid final AccountDto accountDto) {
+    public Response updateAccount(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final AccountDto accountDto) {
         final var updated = this.accountService.updateAccount(publicId, accountDto);
         return ResponseUtil.ok(updated);
     }
@@ -373,7 +376,10 @@ public class AccountResource {
     @APIResponseSchema(value = AccountResponseDto.class, responseDescription = "Account updated")
     @APIResponse(responseCode = "404", description = "Account not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response patchAccount(@PathParam("publicId") final String publicId, final AccountDto accountDto) {
+    @APIResponse(responseCode = "422", description = "Validation failed",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    public Response patchAccount(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) final AccountDto accountDto) {
         final var updated = this.accountService.patchAccount(publicId, accountDto);
         return ResponseUtil.ok(updated);
     }
@@ -443,8 +449,11 @@ public class AccountResource {
     @APIResponse(responseCode = "204", description = "Association meta updated")
     @APIResponse(responseCode = "404", description = "Association not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    @APIResponse(responseCode = "422", description = "Validation failed",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response updateUserAccountMeta(@PathParam("accountPublicId") final String accountPublicId,
-            @PathParam("userPublicId") final String userPublicId, final UserAccountMetaDto metaDto) {
+            @PathParam("userPublicId") final String userPublicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) final UserAccountMetaDto metaDto) {
         this.accountAccessService.updateUserAccountMeta(userPublicId, accountPublicId, metaDto.isNegative,
                 metaDto.canManage);
         return ResponseUtil.noContent();
@@ -469,7 +478,7 @@ public class AccountResource {
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response createMyAccountPayment(@PathParam("accountPublicId") final String accountPublicId,
-            @Valid final PaymentDto paymentDto) {
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final PaymentDto paymentDto) {
         final String username = this.requireCurrentUsername();
         final PaymentResponseDto created =
                 this.paymentService.createPaymentForUser(paymentDto, username, accountPublicId);
@@ -487,7 +496,8 @@ public class AccountResource {
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response updateMyAccountPayment(@PathParam("accountPublicId") final String accountPublicId,
-            @PathParam("paymentPublicId") final String paymentPublicId, @Valid final PaymentDto paymentDto) {
+            @PathParam("paymentPublicId") final String paymentPublicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final PaymentDto paymentDto) {
         final String username = this.requireCurrentUsername();
         final PaymentResponseDto updated =
                 this.paymentService.updatePaymentForUser(paymentPublicId, paymentDto, username, accountPublicId);

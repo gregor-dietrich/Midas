@@ -6,6 +6,7 @@ import jakarta.annotation.Nullable;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -104,7 +105,8 @@ public class UserRankResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response createRank(@Valid final UserRankDto rankDto) {
+    public Response
+            createRank(@NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final UserRankDto rankDto) {
         final UserRankResponseDto created = this.rankService.createRank(rankDto, this.requireCurrentUsername());
         return ResponseUtil.created(created);
     }
@@ -121,7 +123,8 @@ public class UserRankResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response updateRank(@PathParam("publicId") final String publicId, @Valid final UserRankDto rankDto) {
+    public Response updateRank(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final UserRankDto rankDto) {
         final UserRankResponseDto updated =
                 this.rankService.updateRank(publicId, rankDto, this.requireCurrentUsername());
         return ResponseUtil.ok(updated);
@@ -139,7 +142,8 @@ public class UserRankResource {
     @APIResponse(responseCode = "403",
             description = "Missing role, or the rank holds or would grant permissions the caller's rank lacks",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response patchRank(@PathParam("publicId") final String publicId, final UserRankDto rankDto) {
+    public Response patchRank(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) final UserRankDto rankDto) {
         final UserRankResponseDto updated =
                 this.rankService.patchRank(publicId, rankDto, this.requireCurrentUsername());
         return ResponseUtil.ok(updated);

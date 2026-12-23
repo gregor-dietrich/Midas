@@ -121,16 +121,18 @@ class RateLimitFilterTest {
         TestUtil.forwardedAuthenticatedRequest(firstIp).when().get("/api/v1/posts/published").then().statusCode(200);
     }
 
+    /** A name with a NUL character, which is never looked up, counts like any other. */
     @Test
     void testInvalidBasicAuthAttemptsAreThrottled() {
         final String ip = "198.51.100.13";
+        final String username = "invalid\0user";
         for (int i = 0; i < 2; ++i) {
-            TestUtil.given().header(FORWARDED_FOR_HEADER, ip).auth().preemptive()
-                    .basic("invalid_user", "invalid_password").when().get("/api/v1/users").then().statusCode(401);
+            TestUtil.given().header(FORWARDED_FOR_HEADER, ip).auth().preemptive().basic(username, "invalid_password")
+                    .when().get("/api/v1/users").then().statusCode(401);
         }
 
         final var response = TestUtil.given().header(FORWARDED_FOR_HEADER, ip).auth().preemptive()
-                .basic("invalid_user", "invalid_password").when().get("/api/v1/users").then();
+                .basic(username, "invalid_password").when().get("/api/v1/users").then();
         assertRateLimitResponse(response, "Too many invalid authentication attempts");
     }
 

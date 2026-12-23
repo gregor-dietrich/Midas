@@ -41,7 +41,7 @@ public class PostService {
         if (currentUsername == null) {
             throw new ValidationException("Authentication required to modify posts.");
         }
-        if (post.user != null && !currentUsername.equals(post.user.username)
+        if ((post.user == null || !currentUsername.equals(post.user.username))
                 && !this.adminAccessService.hasAdminViewAccess(currentUsername)) {
             throw new WebApplicationException("Access denied to edit post", Response.Status.FORBIDDEN);
         }
@@ -55,7 +55,7 @@ public class PostService {
     /** Returns all posts with the given pagination. */
     public List<PostResponseDto> getAllPosts(final int page, final int size) {
         final List<PostEntity> posts = PostEntity.find(
-                "SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category ORDER BY p.created DESC")
+                "SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category ORDER BY p.created DESC, p.id DESC")
                 .page(page, size).list();
         return this.toResponseDtos(posts);
     }
@@ -75,7 +75,7 @@ public class PostService {
     /** Returns all published posts with the given pagination. */
     public List<PostResponseDto> findPublishedPosts(final int page, final int size) {
         final List<PostEntity> posts = PostEntity.find(
-                "SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category WHERE p.published = true ORDER BY p.created DESC")
+                "SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category WHERE p.published = true ORDER BY p.created DESC, p.id DESC")
                 .page(page, size).list();
         return this.toResponseDtos(posts);
     }
@@ -143,7 +143,7 @@ public class PostService {
     /** Returns all posts by the given user with pagination. */
     public List<PostResponseDto> findByUserPublicId(final String userPublicId, final int page, final int size) {
         final List<PostEntity> posts = PostEntity.find(
-                "SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category WHERE p.user.publicId = ?1 ORDER BY p.created DESC",
+                "SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category WHERE p.user.publicId = ?1 ORDER BY p.created DESC, p.id DESC",
                 userPublicId).page(page, size).list();
         return this.toResponseDtos(posts);
     }
@@ -297,7 +297,7 @@ public class PostService {
                 WHERE LOWER(p.title) LIKE ?1 ESCAPE '\\' \
                 OR LOWER(p.content) LIKE ?1 ESCAPE '\\' \
                 OR LOWER(p.user.username) LIKE ?1 ESCAPE '\\' \
-                ORDER BY p.created DESC""", searchTerm)).list();
+                ORDER BY p.created DESC, p.id DESC""", searchTerm)).list();
         return this.toResponseDtos(posts);
     }
 
@@ -313,7 +313,7 @@ public class PostService {
                 LOWER(p.title) LIKE ?1 ESCAPE '\\' \
                 OR LOWER(p.content) LIKE ?1 ESCAPE '\\' \
                 OR LOWER(p.user.username) LIKE ?1 ESCAPE '\\') \
-                ORDER BY p.created DESC""", searchTerm)).list();
+                ORDER BY p.created DESC, p.id DESC""", searchTerm)).list();
         return this.toResponseDtos(posts);
     }
 

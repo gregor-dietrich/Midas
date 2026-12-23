@@ -108,7 +108,7 @@ public class UserIdentityProvider implements IdentityProvider<UsernamePasswordAu
     @Transactional
     SecurityIdentity performAuthentication(final String username, @Nullable final char[] password, final String ip,
             final String clientKey) {
-        final UserEntity user = UserEntity.find("username = ?1", username).firstResult();
+        final var user = findUser(username);
 
         if (!isAuthenticable(user)) {
             throw this.rejectInvalidUser(user, username, ip, clientKey);
@@ -128,6 +128,12 @@ public class UserIdentityProvider implements IdentityProvider<UsernamePasswordAu
         }
 
         return QuarkusSecurityIdentity.builder().setPrincipal(new QuarkusPrincipal(username)).build();
+    }
+
+    @Nullable
+    private static UserEntity findUser(final String username) {
+        // PostgreSQL refuses a NUL character, so such a name matches no user
+        return username.indexOf('\0') >= 0 ? null : UserEntity.find("username = ?1", username).firstResult();
     }
 
     private static boolean isAuthenticable(@Nullable final UserEntity user) {

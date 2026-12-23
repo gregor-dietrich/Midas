@@ -7,8 +7,11 @@ import static de.vptr.midas.api.util.TestDataBuilder.createInvalidJson;
 import static de.vptr.midas.api.util.TestDataBuilder.createMalformedJson;
 import static de.vptr.midas.api.util.TestDataBuilder.createUpdatedPostJson;
 import static de.vptr.midas.api.util.TestUtil.authenticatedGuestRequest;
+import static de.vptr.midas.api.util.TestUtil.authenticatedJsonRequest;
 import static de.vptr.midas.api.util.TestUtil.authenticatedRequest;
 import static de.vptr.midas.api.util.TestUtil.createTestPost;
+import static de.vptr.midas.api.util.TestUtil.createTestRank;
+import static de.vptr.midas.api.util.TestUtil.createTestUser;
 import static de.vptr.midas.api.util.TestUtil.testAuthorizedGetWithExistingResourceAndJson;
 import static de.vptr.midas.api.util.TestUtil.testAuthorizedGetWithJson;
 import static de.vptr.midas.api.util.TestUtil.testAuthorizedGetWithNonExistentResource;
@@ -28,6 +31,8 @@ import static org.hamcrest.Matchers.equalTo;
 
 import org.junit.jupiter.api.Test;
 
+import de.vptr.midas.api.entity.PostEntity;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 
 @QuarkusTest
@@ -189,6 +194,21 @@ class PostResourceTest {
     @Test
     void testPatchPost_unauthorized() {
         testUnauthorizedPatch(ENDPOINT_URL + "/01AN4Z07BY79KA1307SR9X4MV7", createDefaultPostPatchJson());
+    }
+
+    @Test
+    void testPostWithoutAuthor_changeableAndDeletableOnlyByAdmin() {
+        final var postId = createTestPost();
+        QuarkusTransaction.requiringNew().run(() -> PostEntity.update("user = null where publicId = ?1", postId));
+        final var url = ENDPOINT_URL + "/" + postId;
+        final var password = "ValidPass123!";
+        final var editor = createTestUser(createTestRank("\"postEdit\":true,\"postDelete\":true"), password);
+
+        authenticatedJsonRequest(editor.username(), password).body("{}").when().patch(url).then().statusCode(403)
+                .body("message", equalTo("Access denied to edit post"));
+        authenticatedJsonRequest(editor.username(), password).when().delete(url).then().statusCode(403);
+        testAuthorizedPatchWithJson(url, createDefaultPostPatchJson());
+        authenticatedRequest().when().delete(url).then().statusCode(204);
     }
 
     @Test

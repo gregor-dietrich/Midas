@@ -6,6 +6,7 @@ import jakarta.annotation.Nullable;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.groups.ConvertGroup;
 import jakarta.ws.rs.Consumes;
@@ -98,9 +99,10 @@ public class UserResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "404", description = "User not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    @APIResponse(responseCode = "422", description = "Current password incorrect or new password invalid",
+    @APIResponse(responseCode = "422", description = "Validation failed, or the current password is incorrect",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response changePassword(@Valid final PasswordChangeDto passwordChangeDto) {
+    public Response changePassword(
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final PasswordChangeDto passwordChangeDto) {
         final String username = this.requireCurrentUsername();
         this.userService.changePassword(username, passwordChangeDto);
         return ResponseUtil.ok();
@@ -121,7 +123,8 @@ public class UserResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response createUser(@Valid @ConvertGroup(to = UserDto.OnCreate.class) final UserDto userDto) {
+    public Response createUser(@NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid @ConvertGroup(
+            to = UserDto.OnCreate.class) final UserDto userDto) {
         final UserResponseDto created = this.userService.createUser(userDto, this.requireCurrentUsername());
         return ResponseUtil.created(created);
     }
@@ -187,7 +190,8 @@ public class UserResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed, or the request sets the caller's own password",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response updateUser(@PathParam("publicId") final String publicId, @Valid final UserDto userDto) {
+    public Response updateUser(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final UserDto userDto) {
         final UserResponseDto updated = this.userService.updateUser(publicId, userDto, this.requireCurrentUsername());
         return ResponseUtil.ok(updated);
     }
@@ -212,7 +216,8 @@ public class UserResource {
     @APIResponse(responseCode = "403",
             description = "Missing role, or the user's current or new rank holds permissions the caller's rank lacks",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response patchUser(@PathParam("publicId") final String publicId, final UserDto userDto) {
+    public Response patchUser(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) final UserDto userDto) {
         final UserResponseDto updated = this.userService.patchUser(publicId, userDto, this.requireCurrentUsername());
         return ResponseUtil.ok(updated);
     }

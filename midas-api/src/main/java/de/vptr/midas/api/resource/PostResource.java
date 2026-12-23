@@ -8,6 +8,7 @@ import jakarta.annotation.Nullable;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -183,7 +184,7 @@ public class PostResource {
     @APIResponseSchema(value = PostResponseDto.class, responseCode = "201", responseDescription = "Post created")
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response createPost(@Valid final PostDto postDto) {
+    public Response createPost(@NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final PostDto postDto) {
         final String currentUsername = SecurityContextUtil.requireCurrentUsername(this.securityContext);
         final PostResponseDto created = this.postService.createPost(postDto, currentUsername);
         return ResponseUtil.created(created);
@@ -198,7 +199,8 @@ public class PostResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response updatePost(@PathParam("publicId") final String publicId, @Valid final PostDto postDto) {
+    public Response updatePost(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final PostDto postDto) {
         final String currentUsername = SecurityContextUtil.requireCurrentUsername(this.securityContext);
         final PostResponseDto updated = this.postService.updatePost(publicId, postDto, currentUsername);
         return ResponseUtil.ok(updated);
@@ -211,7 +213,10 @@ public class PostResource {
     @APIResponseSchema(value = PostResponseDto.class, responseDescription = "Post updated")
     @APIResponse(responseCode = "404", description = "Post not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response patchPost(@PathParam("publicId") final String publicId, final PostDto postDto) {
+    @APIResponse(responseCode = "422", description = "Validation failed",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    public Response patchPost(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) final PostDto postDto) {
         final String currentUsername = SecurityContextUtil.requireCurrentUsername(this.securityContext);
         final PostResponseDto updated = this.postService.patchPost(publicId, postDto, currentUsername);
         return ResponseUtil.ok(updated);

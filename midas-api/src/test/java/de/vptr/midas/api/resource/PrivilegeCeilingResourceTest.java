@@ -9,9 +9,12 @@ import static de.vptr.midas.api.util.TestDataBuilder.createUserJson;
 import static de.vptr.midas.api.util.TestDataBuilder.createUserUpdateJson;
 import static de.vptr.midas.api.util.TestUtil.authenticatedJsonRequest;
 import static de.vptr.midas.api.util.TestUtil.authenticatedRequest;
+import static de.vptr.midas.api.util.TestUtil.createTestRank;
+import static de.vptr.midas.api.util.TestUtil.createTestUser;
 import static de.vptr.midas.api.util.TestUtil.generateUniqueEmail;
 import static de.vptr.midas.api.util.TestUtil.generateUniqueSuffix;
 import static de.vptr.midas.api.util.TestUtil.generateUniqueUsername;
+import static de.vptr.midas.api.util.TestUtil.rankJson;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -22,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import de.vptr.midas.api.util.TestUtil.TestUser;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
@@ -31,7 +35,6 @@ import io.quarkus.test.junit.QuarkusTest;
  * and rank changed here is created for the test.
  */
 @QuarkusTest
-@SuppressWarnings("PMD.TooManyMethods")
 class PrivilegeCeilingResourceTest {
 
     private static final String USERS = "/api/v1/users";
@@ -45,36 +48,11 @@ class PrivilegeCeilingResourceTest {
             + "\"userEdit\":true,\"userRankAdd\":true,\"userRankDelete\":true,\"userRankEdit\":true";
     private static final String HIGHER_FLAGS = EDITOR_FLAGS + ",\"pageAdd\":true";
 
-    private record Account(String publicId, String username, String rankId) {
+    private static TestUser createEditor() {
+        return createTestUser(createTestRank(EDITOR_FLAGS), PASSWORD);
     }
 
-    private static String rankJson(final String name, final String flags) {
-        return "{\"name\":\"" + name + "\"" + (flags.isEmpty() ? "" : "," + flags) + "}";
-    }
-
-    private static String rankJson(final String flags) {
-        return rankJson("rank_" + generateUniqueSuffix(), flags);
-    }
-
-    private static String createRank(final String flags) {
-        return authenticatedJsonRequest().body(rankJson(flags)).when().post(RANKS).then().statusCode(201).extract()
-                .path("publicId");
-    }
-
-    private static Account createAccount(final String rankId) {
-        final String username = generateUniqueUsername("ceiling");
-        final String publicId = authenticatedJsonRequest()
-                .body(createUserJson(username, generateUniqueEmail("ceiling"), PASSWORD).replace("}",
-                        ",\"rankPublicId\":\"" + rankId + "\",\"activated\":true}"))
-                .when().post(USERS).then().statusCode(201).extract().path("publicId");
-        return new Account(publicId, username, rankId);
-    }
-
-    private static Account createEditor() {
-        return createAccount(createRank(EDITOR_FLAGS));
-    }
-
-    private static String user(final Account account) {
+    private static String user(final TestUser account) {
         return USERS + "/" + account.publicId();
     }
 
@@ -86,20 +64,20 @@ class PrivilegeCeilingResourceTest {
         return "{\"rankPublicId\":\"" + rankId + "\"}";
     }
 
-    private static void assertResponse(final Account caller, final String method, final String path, final String body,
+    private static void assertResponse(final TestUser caller, final String method, final String path, final String body,
             final int status) {
         authenticatedJsonRequest(caller.username(), PASSWORD).body(body).when().request(method, path).then()
                 .statusCode(status);
     }
 
-    private static void assertRefused(final Account caller, final String method, final String path, final String body,
+    private static void assertRefused(final TestUser caller, final String method, final String path, final String body,
             final String message) {
         authenticatedJsonRequest(caller.username(), PASSWORD).body(body).when().request(method, path).then()
                 .statusCode(403).body("status", equalTo(403)).body("message", equalTo(message));
     }
 
     /** Asserts that the account still logs in with its original username and password, on its rank and unbanned. */
-    private static void assertUnchanged(final Account account) {
+    private static void assertUnchanged(final TestUser account) {
         authenticatedJsonRequest(account.username(), PASSWORD).when().get(USERS + "/me").then().statusCode(200)
                 .body("username", equalTo(account.username())).body("rankPublicId", equalTo(account.rankId()))
                 .body("banned", equalTo(false)).body("activated", equalTo(true));
@@ -114,7 +92,7 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testPasswordOfAdministratorByUserEditOnlyIsRefused() {
-        final Account editor = createAccount(createRank("\"userEdit\":true"));
+        final TestUser editor = createTestUser(createTestRank("\"userEdit\":true"), PASSWORD);
         assertRefused(editor, "PATCH", USERS + "/" + ADMIN_ID, "{\"password\":\"" + NEW_PASSWORD + "\"}",
                 MANAGE_USER_MESSAGE);
         authenticatedRequest().when().get(USERS + "/me").then().statusCode(200);
@@ -124,7 +102,7 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testPasswordOfHigherUserIsRefused() {
-        final Account target = createAccount(createRank(HIGHER_FLAGS));
+        final TestUser target = createTestUser(createTestRank(HIGHER_FLAGS), PASSWORD);
         assertRefused(createEditor(), "PATCH", user(target), "{\"password\":\"" + NEW_PASSWORD + "\"}",
                 MANAGE_USER_MESSAGE);
         assertUnchanged(target);
@@ -132,7 +110,7 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testUsernameOfHigherUserIsRefused() {
-        final Account target = createAccount(createRank(HIGHER_FLAGS));
+        final TestUser target = createTestUser(createTestRank(HIGHER_FLAGS), PASSWORD);
         assertRefused(createEditor(), "PATCH", user(target), "{\"username\":\"" + target.username() + "x\"}",
                 MANAGE_USER_MESSAGE);
         assertUnchanged(target);
@@ -140,28 +118,28 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testRankOfHigherUserIsRefused() {
-        final Account target = createAccount(createRank(HIGHER_FLAGS));
+        final TestUser target = createTestUser(createTestRank(HIGHER_FLAGS), PASSWORD);
         assertRefused(createEditor(), "PATCH", user(target), rankIdJson(GUEST_RANK_ID), MANAGE_USER_MESSAGE);
         assertUnchanged(target);
     }
 
     @Test
     void testBanOfHigherUserIsRefused() {
-        final Account target = createAccount(createRank(HIGHER_FLAGS));
+        final TestUser target = createTestUser(createTestRank(HIGHER_FLAGS), PASSWORD);
         assertRefused(createEditor(), "PATCH", user(target), "{\"banned\":true}", MANAGE_USER_MESSAGE);
         assertUnchanged(target);
     }
 
     @Test
     void testDeactivationOfHigherUserIsRefused() {
-        final Account target = createAccount(createRank(HIGHER_FLAGS));
+        final TestUser target = createTestUser(createTestRank(HIGHER_FLAGS), PASSWORD);
         assertRefused(createEditor(), "PATCH", user(target), "{\"activated\":false}", MANAGE_USER_MESSAGE);
         assertUnchanged(target);
     }
 
     @Test
     void testReplacementOfHigherUserIsRefused() {
-        final Account target = createAccount(createRank(HIGHER_FLAGS));
+        final TestUser target = createTestUser(createTestRank(HIGHER_FLAGS), PASSWORD);
         final String body = createUserJson(target.username(), generateUniqueEmail("ceiling"), NEW_PASSWORD).replace("}",
                 ",\"rankPublicId\":\"" + target.rankId() + "\",\"activated\":true}");
         assertRefused(createEditor(), "PUT", user(target), body, MANAGE_USER_MESSAGE);
@@ -170,7 +148,7 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testDeleteOfHigherUserIsRefused() {
-        final Account target = createAccount(createRank(HIGHER_FLAGS));
+        final TestUser target = createTestUser(createTestRank(HIGHER_FLAGS), PASSWORD);
         authenticatedJsonRequest(createEditor().username(), PASSWORD).when().delete(user(target)).then().statusCode(403)
                 .body("message", equalTo(MANAGE_USER_MESSAGE));
         assertUnchanged(target);
@@ -182,30 +160,30 @@ class PrivilegeCeilingResourceTest {
     void testCreateUserWithHigherRankIsRefused() {
         final String username = generateUniqueUsername("ceiling");
         final String body = createUserJson(username, generateUniqueEmail("ceiling"), PASSWORD).replace("}",
-                ",\"rankPublicId\":\"" + createRank(HIGHER_FLAGS) + "\"}");
+                ",\"rankPublicId\":\"" + createTestRank(HIGHER_FLAGS) + "\"}");
         assertRefused(createEditor(), "POST", USERS, body, GRANT_MESSAGE);
         authenticatedRequest().when().get(USERS + "/username/" + username).then().statusCode(404);
     }
 
     @Test
     void testAssignHigherRankToLowerUserIsRefused() {
-        final Account target = createAccount(GUEST_RANK_ID);
-        assertRefused(createEditor(), "PATCH", user(target), rankIdJson(createRank(HIGHER_FLAGS)), GRANT_MESSAGE);
+        final TestUser target = createTestUser(GUEST_RANK_ID, PASSWORD);
+        assertRefused(createEditor(), "PATCH", user(target), rankIdJson(createTestRank(HIGHER_FLAGS)), GRANT_MESSAGE);
         assertUnchanged(target);
     }
 
     @Test
     void testAssignHigherRankToSelfIsRefused() {
-        final Account editor = createEditor();
-        assertRefused(editor, "PATCH", user(editor), rankIdJson(createRank(HIGHER_FLAGS)), GRANT_MESSAGE);
+        final TestUser editor = createEditor();
+        assertRefused(editor, "PATCH", user(editor), rankIdJson(createTestRank(HIGHER_FLAGS)), GRANT_MESSAGE);
         assertUnchanged(editor);
     }
 
     @Test
     void testAssignDefaultRankOnUpdateIsRefused() {
         // Only a new account may get the default rank above the caller's; update and patch stay strict
-        final Account editor = createEditor();
-        final Account target = createAccount(GUEST_RANK_ID);
+        final TestUser editor = createEditor();
+        final TestUser target = createTestUser(GUEST_RANK_ID, PASSWORD);
         assertRefused(editor, "PATCH", user(editor), rankIdJson(DEFAULT_RANK_ID), GRANT_MESSAGE);
         assertRefused(editor, "PATCH", user(target), rankIdJson(DEFAULT_RANK_ID), GRANT_MESSAGE);
         assertUnchanged(editor);
@@ -223,7 +201,7 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testGrantOwnRankPermissionCallerLacksIsRefused() {
-        final Account editor = createEditor();
+        final TestUser editor = createEditor();
         final String before = rankState(editor.rankId());
         assertRefused(editor, "PATCH", rank(editor.rankId()), "{\"pageAdd\":true}", GRANT_MESSAGE);
         assertRefused(editor, "PUT", rank(editor.rankId()), rankJson(HIGHER_FLAGS), GRANT_MESSAGE);
@@ -232,7 +210,7 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testGrantLowerRankPermissionCallerLacksIsRefused() {
-        final String lowerRank = createRank("\"userEdit\":true");
+        final String lowerRank = createTestRank("\"userEdit\":true");
         final String before = rankState(lowerRank);
         assertRefused(createEditor(), "PATCH", rank(lowerRank), "{\"pageAdd\":true}", GRANT_MESSAGE);
         assertEquals(before, rankState(lowerRank));
@@ -240,9 +218,9 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testEditHigherRankIsRefused() {
-        final String higherRank = createRank(HIGHER_FLAGS);
+        final String higherRank = createTestRank(HIGHER_FLAGS);
         final String before = rankState(higherRank);
-        final Account editor = createEditor();
+        final TestUser editor = createEditor();
         assertRefused(editor, "PATCH", rank(higherRank), rankJson(""), MANAGE_RANK_MESSAGE);
         // Stripping the rank down to the caller's own permissions is a change to it as well
         assertRefused(editor, "PUT", rank(higherRank), rankJson("\"userEdit\":true"), MANAGE_RANK_MESSAGE);
@@ -251,7 +229,7 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testDeleteHigherRankIsRefused() {
-        final String higherRank = createRank(HIGHER_FLAGS);
+        final String higherRank = createTestRank(HIGHER_FLAGS);
         final String before = rankState(higherRank);
         authenticatedJsonRequest(createEditor().username(), PASSWORD).when().delete(rank(higherRank)).then()
                 .statusCode(403).body("message", equalTo(MANAGE_RANK_MESSAGE));
@@ -270,16 +248,16 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testEqualUserIsManaged() {
-        final Account editor = createEditor();
-        final Account peer = createAccount(createRank(EDITOR_FLAGS));
+        final TestUser editor = createEditor();
+        final TestUser peer = createTestUser(createTestRank(EDITOR_FLAGS), PASSWORD);
         assertResponse(editor, "PATCH", user(peer), "{\"password\":\"" + NEW_PASSWORD + "\",\"banned\":true}", 200);
         authenticatedJsonRequest(editor.username(), PASSWORD).when().delete(user(peer)).then().statusCode(204);
     }
 
     @Test
     void testLowerUserIsManaged() {
-        final Account editor = createEditor();
-        final Account target = createAccount(GUEST_RANK_ID);
+        final TestUser editor = createEditor();
+        final TestUser target = createTestUser(GUEST_RANK_ID, PASSWORD);
         assertResponse(editor, "PATCH", user(target), "{\"username\":\"" + target.username() + "x\",\"password\":\""
                 + NEW_PASSWORD + "\",\"activated\":false}", 200);
         assertResponse(editor, "PATCH", user(target), rankIdJson(editor.rankId()), 200);
@@ -300,7 +278,7 @@ class PrivilegeCeilingResourceTest {
     void testCreateUserByUserAddOnlyGetsDefaults() {
         // user:add alone cannot create an account it could log in as, nor pick its rank or status
         final String username = generateUniqueUsername("ceiling");
-        assertResponse(createAccount(createRank("\"userAdd\":true")), "POST", USERS,
+        assertResponse(createTestUser(createTestRank("\"userAdd\":true"), PASSWORD), "POST", USERS,
                 createUserJson(username, generateUniqueEmail("ceiling"), PASSWORD).replace("}",
                         ",\"rankPublicId\":\"" + GUEST_RANK_ID + "\",\"banned\":true,\"activated\":true}"),
                 201);
@@ -312,7 +290,7 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testOwnAccountIsManaged() {
-        final Account editor = createEditor();
+        final TestUser editor = createEditor();
         assertResponse(editor, "PATCH", user(editor), "{\"email\":\"" + generateUniqueEmail("ceiling") + "\"}", 200);
         assertResponse(editor, "POST", USERS + "/me/password",
                 "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"" + NEW_PASSWORD + "\"}", 200);
@@ -324,7 +302,7 @@ class PrivilegeCeilingResourceTest {
     /**
      * Everything a PUT replaces, at the account's current values but for the username and email, plus the given fields.
      */
-    private static String replacementJson(final Account account, final String username, final String moreFields) {
+    private static String replacementJson(final TestUser account, final String username, final String moreFields) {
         return createUserUpdateJson(username, generateUniqueEmail("ceiling")).replace("}",
                 ",\"rankPublicId\":\"" + account.rankId() + "\",\"activated\":true" + moreFields + "}");
     }
@@ -332,7 +310,7 @@ class PrivilegeCeilingResourceTest {
     @ParameterizedTest
     @ValueSource(strings = { "PUT", "PATCH" })
     void testOwnPasswordIsRefused(final String method) {
-        final Account editor = createEditor();
+        final TestUser editor = createEditor();
         // Neither a rename in the same request nor another spelling at sign-in hides that the account is the caller's
         for (final String username : List.of(editor.username(), generateUniqueUsername("renamed"))) {
             final String body = replacementJson(editor, username, ",\"password\":\"" + NEW_PASSWORD + "\"");
@@ -347,7 +325,7 @@ class PrivilegeCeilingResourceTest {
     @ParameterizedTest
     @ValueSource(strings = { "PUT", "PATCH" })
     void testOwnAccountWithoutPasswordIsManaged(final String method) {
-        final Account editor = createEditor();
+        final TestUser editor = createEditor();
         assertResponse(editor, method, user(editor), replacementJson(editor, editor.username(), ""), 200);
         assertUnchanged(editor);
     }
@@ -355,7 +333,7 @@ class PrivilegeCeilingResourceTest {
     @ParameterizedTest
     @ValueSource(strings = { "PUT", "PATCH" })
     void testPasswordOfOtherUserIsSet(final String method) {
-        final Account target = createAccount(GUEST_RANK_ID);
+        final TestUser target = createTestUser(GUEST_RANK_ID, PASSWORD);
         assertResponse(createEditor(), method, user(target),
                 replacementJson(target, target.username(), ",\"password\":\"" + NEW_PASSWORD + "\""), 200);
         authenticatedJsonRequest(target.username(), NEW_PASSWORD).when().get(USERS + "/me").then().statusCode(200);
@@ -363,7 +341,7 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testRankWithinCeilingIsManaged() {
-        final Account editor = createEditor();
+        final TestUser editor = createEditor();
         final String rank = authenticatedJsonRequest(editor.username(), PASSWORD).body(rankJson("\"userEdit\":true"))
                 .when().post(RANKS).then().statusCode(201).extract().path("publicId");
         assertResponse(editor, "PATCH", rank(rank), "{\"userDelete\":true}", 200);
@@ -371,15 +349,15 @@ class PrivilegeCeilingResourceTest {
 
     @Test
     void testEqualAndLowerUnusedRanksAreDeleted() {
-        final Account editor = createEditor();
-        for (final String unused : new String[] { createRank(EDITOR_FLAGS), createRank("\"userEdit\":true") }) {
+        final TestUser editor = createEditor();
+        for (final String unused : new String[] { createTestRank(EDITOR_FLAGS), createTestRank("\"userEdit\":true") }) {
             authenticatedJsonRequest(editor.username(), PASSWORD).when().delete(rank(unused)).then().statusCode(204);
         }
     }
 
     @Test
     void testAdministratorManagesEveryone() {
-        final Account target = createAccount(createRank(HIGHER_FLAGS));
+        final TestUser target = createTestUser(createTestRank(HIGHER_FLAGS), PASSWORD);
         authenticatedJsonRequest().body("{\"password\":\"" + NEW_PASSWORD + "\",\"banned\":true}").when()
                 .patch(user(target)).then().statusCode(200);
         authenticatedRequest().when().delete(user(target)).then().statusCode(204);

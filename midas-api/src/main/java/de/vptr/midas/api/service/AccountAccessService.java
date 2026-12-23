@@ -141,7 +141,7 @@ public class AccountAccessService {
                         .append(" OR LOWER(p.sourceAccount.name) LIKE :like ESCAPE '\\'")
                         .append(" OR LOWER(p.targetAccount.name) LIKE :like ESCAPE '\\')");
             }
-            jpql.append(" ORDER BY p.date DESC");
+            jpql.append(" ORDER BY p.date DESC, p.id DESC");
 
             final var jpaQuery = PaymentEntity.getEntityManager().createQuery(jpql.toString(), PaymentEntity.class)
                     .setParameter("publicId", accountPublicId);

@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -87,7 +88,8 @@ public class PostCategoryResource {
             responseDescription = "Category created")
     @APIResponse(responseCode = "422", description = "Validation failed, or invalid parent category",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response createCategory(@Valid final PostCategoryDto categoryDto) {
+    public Response createCategory(
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final PostCategoryDto categoryDto) {
         final var responseDto = this.categoryService.createCategory(categoryDto);
         return ResponseUtil.created(responseDto);
     }
@@ -102,7 +104,7 @@ public class PostCategoryResource {
     @APIResponse(responseCode = "422", description = "Validation failed, or invalid parent category",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response updateCategory(@PathParam("publicId") final String publicId,
-            @Valid final PostCategoryDto categoryDto) {
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final PostCategoryDto categoryDto) {
         final var responseDto = this.categoryService.updateCategory(publicId, categoryDto);
         return ResponseUtil.ok(responseDto);
     }
@@ -116,7 +118,8 @@ public class PostCategoryResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed, or invalid parent category",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response patchCategory(@PathParam("publicId") final String publicId, final PostCategoryDto categoryDto) {
+    public Response patchCategory(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) final PostCategoryDto categoryDto) {
         final var responseDto = this.categoryService.patchCategory(publicId, categoryDto);
         return ResponseUtil.ok(responseDto);
     }

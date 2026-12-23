@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 import jakarta.inject.Inject;
 import jakarta.validation.ConstraintViolationException;
@@ -70,6 +71,21 @@ class UserServiceTest {
         assertNotNull(createdUser.lastLogin);
         assertFalse(createdUser.activated); // Default should be false
         assertFalse(createdUser.banned); // Default should be false
+    }
+
+    /** 255 characters, the most an email may have, of which all but the separators take three bytes. */
+    @Test
+    @TestTransaction
+    void testCreateUser_storesTheLongestEmail() {
+        final var email = "中".repeat(64) + "@" + ("中".repeat(50) + ".").repeat(3) + "中".repeat(37);
+        assertEquals(255, email.length());
+        final var newUser = createUniqueUserDto();
+        newUser.email = email;
+
+        final var publicId = Objects.requireNonNull(this.userService.createUser(newUser).publicId);
+        UserEntity.getEntityManager().clear();
+
+        assertEquals(email, this.userService.findById(publicId).orElseThrow().email);
     }
 
     @Test

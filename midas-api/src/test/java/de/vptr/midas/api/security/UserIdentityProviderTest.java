@@ -56,6 +56,25 @@ class UserIdentityProviderTest {
         assertEquals("Invalid credentials", exception.getMessage());
     }
 
+    /** PostgreSQL refuses a NUL character, so such a name must not reach the lookup (#193). */
+    @Test
+    void testAuthenticateUsernameWithNul() {
+        // given
+        final var username = "ad\0min";
+        final var password = "admin";
+
+        // when / then
+        final var exception = assertThrows(Exception.class,
+                () -> this.userIdentityProvider.authenticateUser(username, password.toCharArray(), "unknown"));
+        assertEquals("Invalid credentials", exception.getMessage());
+    }
+
+    @Test
+    void testBasicAuthWithNulInUsernameIsUnauthorized() {
+        TestUtil.given().header("X-Forwarded-For", "198.51.100.32").auth().preemptive().basic("ad\0min", "admin").when()
+                .get("/api/v1/users/me").then().statusCode(401);
+    }
+
     @Test
     void testAuthenticateInvalidPassword() {
         // given

@@ -29,6 +29,9 @@ patterns, and unique data generation.
   `pmd.extraAssertMethodNames` names the helper; add a new helper there
 - **Resource Management**: `createTestCategory()`, `createTestPost()`,
   `createTestComment()` - Create test resources and return their IDs
+- **Permissions**: `createTestRank()` (with `rankJson()` for its body) and
+  `createTestUser()` - A rank with the given permissions and an activated user
+  holding it
 - **Unique Data Generation**: `generateUniqueSuffix()`, `generateUniqueEmail()`,
   `generateUniqueUsername()` - Generate unique test data
 - **Constants**: `ADMIN_USERNAME`, `ADMIN_PASSWORD` - Default admin credentials

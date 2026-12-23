@@ -12,6 +12,8 @@ import static de.vptr.midas.api.util.TestUtil.authenticatedGuestJsonRequest;
 import static de.vptr.midas.api.util.TestUtil.authenticatedGuestRequest;
 import static de.vptr.midas.api.util.TestUtil.authenticatedJsonRequest;
 import static de.vptr.midas.api.util.TestUtil.authenticatedRequest;
+import static de.vptr.midas.api.util.TestUtil.createTestRank;
+import static de.vptr.midas.api.util.TestUtil.createTestUser;
 import static de.vptr.midas.api.util.TestUtil.generateUniqueEmail;
 import static de.vptr.midas.api.util.TestUtil.generateUniqueUsername;
 import static de.vptr.midas.api.util.TestUtil.testAuthorizedGetWithExistingResource;
@@ -489,13 +491,7 @@ class UserResourceTest {
                 .body("rankPublicId", equalTo(GUEST_RANK_ID)).body("banned", equalTo(true));
 
         // 2. Create a user with user:edit but WITHOUT user-rank:edit and WITHOUT admin:view
-        final String rankId = authenticatedJsonRequest().body("{\"name\":\"Limited Editor\",\"userEdit\":true}").when()
-                .post("/api/v1/user-ranks").then().statusCode(201).extract().path("publicId");
-        final String username = generateUniqueUsername("editor");
-        authenticatedJsonRequest()
-                .body(createUserJson(username, generateUniqueEmail("editor"), PASSWORD).replace("}",
-                        ",\"rankPublicId\":\"" + rankId + "\",\"activated\":true}"))
-                .when().post(ENDPOINT_URL).then().statusCode(201);
+        final var username = createTestUser(createTestRank("\"userEdit\":true"), PASSWORD).username();
 
         // Try updating protected fields as limited editor
         final String limitedUpdateJson = "{\"username\":\"" + username + "-mod\",\"password\":\"" + PASSWORD

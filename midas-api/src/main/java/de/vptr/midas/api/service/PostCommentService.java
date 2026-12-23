@@ -3,7 +3,9 @@ package de.vptr.midas.api.service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import jakarta.annotation.Nullable;
@@ -21,8 +23,12 @@ import de.vptr.midas.api.entity.PostEntity;
 import de.vptr.midas.api.entity.UserEntity;
 import de.vptr.midas.api.security.HtmlSanitizerService;
 import de.vptr.midas.api.util.SearchQueryUtil;
+import io.quarkus.hibernate.orm.panache.PanacheQuery;
 
-/** Service for post comment business logic. */
+/**
+ * Service for post comment business logic. A comment is readable exactly when its post is: the post is published, or
+ * the caller is the post's author, or the caller has {@code admin:view}.
+ */
 @ApplicationScoped
 public class PostCommentService {
 
@@ -33,58 +39,50 @@ public class PostCommentService {
     HtmlSanitizerService htmlSanitizer;
 
     /** Returns all comments with default pagination. */
-    public List<PostCommentResponseDto> getAllComments() {
-        return this.getAllComments(0, 20);
+    public List<PostCommentResponseDto> getAllComments(final String currentUsername) {
+        return this.getAllComments(0, 20, currentUsername);
     }
 
     /** Returns all comments with the given pagination. */
-    public List<PostCommentResponseDto> getAllComments(final int page, final int size) {
-        final List<PostCommentEntity> comments = PostCommentEntity.find(
-                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user ORDER BY c.created DESC")
+    public List<PostCommentResponseDto> getAllComments(final int page, final int size, final String currentUsername) {
+        final var comments = this.findReadable(currentUsername, "ORDER BY c.created DESC, c.id DESC", Map.of())
                 .page(page, size).list();
         return comments.stream().map(PostCommentResponseDto::new).toList();
     }
 
     /** Returns the comment with the given publicId. */
-    public Optional<PostCommentResponseDto> findById(final String publicId) {
-        return PostCommentEntity.find(
-                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE c.publicId = ?1",
-                publicId).<PostCommentEntity>firstResultOptional().map(PostCommentResponseDto::new);
+    public Optional<PostCommentResponseDto> findById(final String publicId, final String currentUsername) {
+        return this.findReadableByPublicId(publicId, currentUsername).map(PostCommentResponseDto::new);
     }
 
     /** Returns all comments for the given post with pagination, oldest first. */
-    public List<PostCommentResponseDto> findByPostPublicId(final String postPublicId, final int page, final int size) {
-        final List<PostCommentEntity> comments = PostCommentEntity.find(
-                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE c.post.publicId = ?1 ORDER BY c.id",
-                postPublicId).page(page, size).list();
+    public List<PostCommentResponseDto> findByPostPublicId(final String postPublicId, final int page, final int size,
+            final String currentUsername) {
+        final var comments =
+                this.findReadable(currentUsername, "AND p.publicId = :post ORDER BY c.id", Map.of("post", postPublicId))
+                        .page(page, size).list();
         return comments.stream().map(PostCommentResponseDto::new).toList();
     }
 
     /** Returns all comments by the given user with pagination, oldest first. */
-    public List<PostCommentResponseDto> findByUserPublicId(final String userPublicId, final int page, final int size) {
-        final List<PostCommentEntity> comments = PostCommentEntity.find(
-                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE c.user.publicId = ?1 ORDER BY c.id",
-                userPublicId).page(page, size).list();
+    public List<PostCommentResponseDto> findByUserPublicId(final String userPublicId, final int page, final int size,
+            final String currentUsername) {
+        final var comments = this.findReadable(currentUsername, "AND c.user.publicId = :user ORDER BY c.id",
+                Map.of("user", userPublicId)).page(page, size).list();
         return comments.stream().map(PostCommentResponseDto::new).toList();
     }
 
     /** Returns the most recent comments up to the given limit. */
-    public List<PostCommentResponseDto> findRecentComments(final int limit) {
-        final List<PostCommentEntity> comments = PostCommentEntity.find(
-                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user ORDER BY c.created DESC")
-                .page(0, limit).list();
-        return comments.stream().map(PostCommentResponseDto::new).toList();
+    public List<PostCommentResponseDto> findRecentComments(final int limit, final String currentUsername) {
+        return this.getAllComments(0, limit, currentUsername);
     }
 
     /** Creates a new comment, assigning the current user. */
     @Transactional
     public PostCommentResponseDto createComment(final PostCommentDto dto, final String currentUsername) {
         final PostEntity existingPost = PostEntity.find("publicId", dto.postPublicId).firstResult();
-        if (existingPost == null) {
-            throw new ValidationException("Post with Public ID " + dto.postPublicId + " not found");
-        }
-        if (existingPost.published == null || !existingPost.published) {
-            throw new ValidationException("Cannot add comment to an unpublished post.");
+        if (existingPost == null || !Boolean.TRUE.equals(existingPost.published)) {
+            throw new ValidationException("Post with Public ID " + dto.postPublicId + " not found or not published");
         }
         if (existingPost.commentable == null || !existingPost.commentable) {
             throw new ValidationException("Comments are not allowed on this post.");
@@ -103,10 +101,7 @@ public class PostCommentService {
     @Transactional
     public PostCommentResponseDto updateComment(final String publicId, final PostCommentDto dto,
             final String currentUsername) {
-        final PostCommentEntity existingComment = PostCommentEntity.find("publicId", publicId).firstResult();
-        if (existingComment == null) {
-            throw new WebApplicationException("Comment not found", Response.Status.NOT_FOUND);
-        }
+        final var existingComment = this.requireReadable(publicId, currentUsername);
         this.verifyCommentOwnership(currentUsername, existingComment, "Access denied to edit comment");
         existingComment.content = this.htmlSanitizer.sanitizeComment(dto.content);
         existingComment.persistAndFlush();
@@ -117,10 +112,7 @@ public class PostCommentService {
     @Transactional
     public PostCommentResponseDto patchComment(final String publicId, final PostCommentDto dto,
             final String currentUsername) {
-        final PostCommentEntity existingComment = PostCommentEntity.find("publicId", publicId).firstResult();
-        if (existingComment == null) {
-            throw new WebApplicationException("Comment not found", Response.Status.NOT_FOUND);
-        }
+        final var existingComment = this.requireReadable(publicId, currentUsername);
         this.verifyCommentOwnership(currentUsername, existingComment, "Access denied to patch comment");
         if (dto.content != null) {
             existingComment.content = this.htmlSanitizer.sanitizeComment(dto.content);
@@ -132,6 +124,7 @@ public class PostCommentService {
     /** Deletes the comment with the given publicId. */
     @Transactional
     public boolean deleteComment(final String publicId, @Nullable final String currentUsername) {
+        // Not findReadable: people may delete their own comment on a hidden post.
         final PostCommentEntity existingComment = PostCommentEntity.find("publicId", publicId).firstResult();
         if (existingComment == null) {
             return false;
@@ -143,23 +136,21 @@ public class PostCommentService {
     }
 
     /** Returns all comments matching the given query. */
-    public List<PostCommentResponseDto> searchComments(final String query) {
-        if (query == null || query.trim().isEmpty()) {
-            return this.getAllComments();
-        }
+    public List<PostCommentResponseDto> searchComments(final String query, final String currentUsername) {
         final String searchTerm = SearchQueryUtil.toContainsLikePattern(query);
         if (searchTerm == null) {
-            return this.getAllComments();
+            return this.getAllComments(currentUsername);
         }
-        final List<PostCommentEntity> comments = PostCommentEntity.find(
-                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE LOWER(c.content) LIKE ?1 ESCAPE '\\' OR LOWER(c.user.username) LIKE ?1 ESCAPE '\\'",
-                searchTerm).page(0, 100).list();
+        final var comments = SearchQueryUtil.applyDefaultSearchLimit(this.findReadable(currentUsername,
+                "AND (LOWER(c.content) LIKE :term ESCAPE '\\' OR LOWER(c.user.username) LIKE :term ESCAPE '\\')",
+                Map.of("term", searchTerm))).list();
 
         return comments.stream().map(PostCommentResponseDto::new).toList();
     }
 
     /** Returns comments within the given date range. */
-    public List<PostCommentResponseDto> findByDateRange(final LocalDate startDate, final LocalDate endDate) {
+    public List<PostCommentResponseDto> findByDateRange(final LocalDate startDate, final LocalDate endDate,
+            final String currentUsername) {
         if (startDate == null || endDate == null) {
             return List.of();
         }
@@ -167,11 +158,32 @@ public class PostCommentService {
         final LocalDateTime startDateTime = startDate.atStartOfDay();
         final LocalDateTime endDateTime = endDate.atTime(LocalTime.MAX);
 
-        final List<PostCommentEntity> comments = PostCommentEntity.find(
-                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE c.created >= ?1 AND c.created <= ?2",
-                startDateTime, endDateTime).list();
+        final var comments = this.findReadable(currentUsername, "AND c.created >= :start AND c.created <= :end",
+                Map.of("start", startDateTime, "end", endDateTime)).list();
 
         return comments.stream().map(PostCommentResponseDto::new).toList();
+    }
+
+    private Optional<PostCommentEntity> findReadableByPublicId(final String publicId, final String currentUsername) {
+        return this.findReadable(currentUsername, "AND c.publicId = :id", Map.of("id", publicId)).firstResultOptional();
+    }
+
+    private PostCommentEntity requireReadable(final String publicId, final String currentUsername) {
+        return this.findReadableByPublicId(publicId, currentUsername)
+                .orElseThrow(() -> new WebApplicationException("Comment not found", Response.Status.NOT_FOUND));
+    }
+
+    /** Queries the comments the caller may read; {@code clauses} narrow and sort them. */
+    private PanacheQuery<PostCommentEntity> findReadable(final String currentUsername, final String clauses,
+            final Map<String, ?> clauseParameters) {
+        final var parameters = new HashMap<String, Object>(clauseParameters);
+        parameters.put("reader", currentUsername);
+        parameters.put("adminView", this.adminAccessService.hasAdminViewAccess(currentUsername));
+        // The author is joined explicitly: a path through p.user would drop the comments of posts without one.
+        return PostCommentEntity.find(
+                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post p LEFT JOIN p.user author LEFT JOIN FETCH c.user "
+                        + "WHERE (p.published = TRUE OR author.username = :reader OR :adminView = TRUE) " + clauses,
+                parameters);
     }
 
     private void verifyCommentOwnership(@Nullable final String currentUsername, final PostCommentEntity existingComment,
@@ -179,10 +191,7 @@ public class PostCommentService {
         if (currentUsername == null) {
             throw new ValidationException("Authentication required to modify comments.");
         }
-        if (existingComment.user == null) {
-            throw new ValidationException("Comment has no owner and cannot be modified.");
-        }
-        if (!currentUsername.equals(existingComment.user.username)
+        if ((existingComment.user == null || !currentUsername.equals(existingComment.user.username))
                 && !this.adminAccessService.hasAdminViewAccess(currentUsername)) {
             throw new WebApplicationException(deniedMessage, Response.Status.FORBIDDEN);
         }

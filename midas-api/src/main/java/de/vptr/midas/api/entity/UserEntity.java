@@ -47,7 +47,7 @@ public class UserEntity extends BaseEntity {
     public UserRankEntity rank;
 
     @Email
-    @Column(length = 500)
+    @Column(length = 1063)
     @Convert(converter = EncryptedStringConverter.class)
     @Nullable
     public String email;

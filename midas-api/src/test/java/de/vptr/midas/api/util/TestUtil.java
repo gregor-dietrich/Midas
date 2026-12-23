@@ -28,6 +28,10 @@ public final class TestUtil {
         // Utility class
     }
 
+    /** A user made for one test. */
+    public record TestUser(String publicId, String username, String rankId) {
+    }
+
     /**
      * Provides direct access to REST-assured's given() method for custom test scenarios
      */
@@ -214,6 +218,39 @@ public final class TestUtil {
      */
     public static String generateUniqueUsername(final String prefix) {
         return String.format("%s_%s", prefix, generateUniqueSuffix());
+    }
+
+    /**
+     * Returns the JSON of a rank with the given permission members, such as {@code "postEdit":true}
+     */
+    public static String rankJson(final String name, final String flags) {
+        return "{\"name\":\"" + name + "\"" + (flags.isEmpty() ? "" : "," + flags) + "}";
+    }
+
+    /**
+     * Returns the JSON of a uniquely named rank with the given permission members
+     */
+    public static String rankJson(final String flags) {
+        return rankJson("rank_" + generateUniqueSuffix(), flags);
+    }
+
+    /**
+     * Creates a rank with the given permission members and returns its ID
+     */
+    public static String createTestRank(final String flags) {
+        return testAuthorizedPostWithCreation("/api/v1/user-ranks", rankJson(flags)).extract().path("publicId");
+    }
+
+    /**
+     * Creates an activated user with the given rank
+     */
+    public static TestUser createTestUser(final String rankId, final String password) {
+        final var username = generateUniqueUsername("member");
+        final String publicId = testAuthorizedPostWithCreation("/api/v1/users",
+                TestDataBuilder.createUserJson(username, generateUniqueEmail("member"), password).replace("}",
+                        ",\"rankPublicId\":\"" + rankId + "\",\"activated\":true}"))
+                .extract().path("publicId");
+        return new TestUser(publicId, username, rankId);
     }
 
     /**

@@ -444,6 +444,9 @@ VALUES ('01AN4Z07BY79KA1307SR9X4MV3', 'Administrator',
   Reading ranks otherwise requires `user-rank:edit` or `user-rank:delete`.
 - Ownership-sensitive operations (e.g. content mutations) enforce ownership or
   admin rights and return `403` on violations.
+- An unpublished post and its comments are visible only to the post's author and
+  to callers with `admin:view`. For anyone else, lists leave them out, and
+  reading one by ID or changing a comment there returns `404`.
 - Invalid credentials return `401`; excessive invalid attempts return `429` with
   a structured error payload.
 - A caller cannot act above their own rank: deleting, updating or patching a

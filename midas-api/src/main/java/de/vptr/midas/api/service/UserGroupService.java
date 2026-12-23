@@ -19,6 +19,7 @@ import de.vptr.midas.api.entity.UserGroupEntity;
 import de.vptr.midas.api.entity.UserGroupMetaEntity;
 import de.vptr.midas.api.util.QueryAggregationUtil;
 import de.vptr.midas.api.util.SearchQueryUtil;
+import io.quarkus.panache.common.Sort;
 
 /** Service for user group business logic. */
 @ApplicationScoped
@@ -34,7 +35,7 @@ public class UserGroupService {
 
     /** Returns all groups with pagination. */
     public List<UserGroupResponseDto> getAllGroups(final int page, final int size) {
-        final List<UserGroupEntity> groups = UserGroupEntity.findAll().page(page, size).list();
+        final List<UserGroupEntity> groups = UserGroupEntity.findAll(Sort.by("id")).page(page, size).list();
         return this.toGroupResponseDtos(groups);
     }
 

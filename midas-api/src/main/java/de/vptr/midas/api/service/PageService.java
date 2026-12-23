@@ -13,6 +13,7 @@ import de.vptr.midas.api.dto.PageDto;
 import de.vptr.midas.api.dto.PageResponseDto;
 import de.vptr.midas.api.entity.PageEntity;
 import de.vptr.midas.api.security.HtmlSanitizerService;
+import io.quarkus.panache.common.Sort;
 
 /** Service for page business logic. */
 @ApplicationScoped
@@ -23,7 +24,7 @@ public class PageService {
 
     /** Returns all pages with the given pagination. */
     public List<PageResponseDto> getAllPages(final int page, final int size) {
-        return PageEntity.findAll().page(page, size).list().stream()
+        return PageEntity.findAll(Sort.by("id")).page(page, size).list().stream()
                 .map(entity -> new PageResponseDto((PageEntity) entity)).toList();
     }
 

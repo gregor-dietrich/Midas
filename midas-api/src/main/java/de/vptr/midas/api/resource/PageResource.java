@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -77,7 +78,7 @@ public class PageResource {
     @APIResponseSchema(value = PageResponseDto.class, responseCode = "201", responseDescription = "Page created")
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response createPage(@Valid final PageDto pageDto) {
+    public Response createPage(@NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final PageDto pageDto) {
         final PageResponseDto created = this.pageService.createPage(pageDto);
         return ResponseUtil.created(created);
     }
@@ -90,7 +91,8 @@ public class PageResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response updatePage(@PathParam("publicId") final String publicId, @Valid final PageDto pageDto) {
+    public Response updatePage(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final PageDto pageDto) {
         final PageResponseDto updated = this.pageService.updatePage(publicId, pageDto);
         return ResponseUtil.ok(updated);
     }
@@ -101,7 +103,10 @@ public class PageResource {
     @APIResponseSchema(value = PageResponseDto.class, responseDescription = "Page updated")
     @APIResponse(responseCode = "404", description = "Page not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response patchPage(@PathParam("publicId") final String publicId, final PageDto pageDto) {
+    @APIResponse(responseCode = "422", description = "Validation failed",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    public Response patchPage(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) final PageDto pageDto) {
         final PageResponseDto updated = this.pageService.patchPage(publicId, pageDto);
         return ResponseUtil.ok(updated);
     }

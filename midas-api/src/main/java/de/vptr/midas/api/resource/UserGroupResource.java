@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -115,7 +116,8 @@ public class UserGroupResource {
     @APIResponseSchema(value = UserGroupResponseDto.class, responseCode = "201", responseDescription = "Group created")
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response createGroup(@Valid final UserGroupDto groupDto) {
+    public Response
+            createGroup(@NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final UserGroupDto groupDto) {
         final UserGroupResponseDto created = this.groupService.createGroup(groupDto);
         return ResponseUtil.created(created);
     }
@@ -128,7 +130,8 @@ public class UserGroupResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response updateGroup(@PathParam("publicId") final String publicId, @Valid final UserGroupDto groupDto) {
+    public Response updateGroup(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) @Valid final UserGroupDto groupDto) {
         final UserGroupResponseDto updated = this.groupService.updateGroup(publicId, groupDto);
         return ResponseUtil.ok(updated);
     }
@@ -139,7 +142,10 @@ public class UserGroupResource {
     @APIResponseSchema(value = UserGroupResponseDto.class, responseDescription = "Group updated")
     @APIResponse(responseCode = "404", description = "Group not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response patchGroup(@PathParam("publicId") final String publicId, final UserGroupDto groupDto) {
+    @APIResponse(responseCode = "422", description = "Validation failed",
+            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    public Response patchGroup(@PathParam("publicId") final String publicId,
+            @NotNull(message = ResponseUtil.REQUEST_BODY_REQUIRED) final UserGroupDto groupDto) {
         final UserGroupResponseDto updated = this.groupService.patchGroup(publicId, groupDto);
         return ResponseUtil.ok(updated);
     }

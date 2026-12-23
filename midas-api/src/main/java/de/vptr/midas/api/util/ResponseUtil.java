@@ -9,6 +9,9 @@ import de.vptr.midas.api.exception.ApiErrorResponse;
 
 /** ResponseUtil class. */
 public final class ResponseUtil {
+    /** Fixed, since the default constraint message depends on the server's locale. */
+    public static final String REQUEST_BODY_REQUIRED = "Request body is required";
+
     private ResponseUtil() {
     }
 

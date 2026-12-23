@@ -79,7 +79,7 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
 
     @Test
     void testGetAllComments() {
-        final var comments = this.postCommentService.getAllComments();
+        final var comments = this.postCommentService.getAllComments(Objects.requireNonNull(this.testUser.username));
         assertNotNull(comments);
     }
 
@@ -151,7 +151,8 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
         final var deleted = this.postCommentService.deleteComment(commentPublicId, this.testUser.username);
 
         assertTrue(deleted);
-        final var deletedComment = this.postCommentService.findById(commentPublicId);
+        final var deletedComment =
+                this.postCommentService.findById(commentPublicId, Objects.requireNonNull(this.testUser.username));
         assertTrue(deletedComment.isEmpty());
     }
 
@@ -170,7 +171,8 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
                 this.postCommentService.createComment(newComment, Objects.requireNonNull(this.testUser.username));
 
         final String commentPublicId = Objects.requireNonNull(createdComment.publicId);
-        final var foundComment = this.postCommentService.findById(commentPublicId);
+        final var foundComment =
+                this.postCommentService.findById(commentPublicId, Objects.requireNonNull(this.testUser.username));
 
         assertTrue(foundComment.isPresent());
         assertEquals("Find By ID Comment", foundComment.get().content);
@@ -178,7 +180,8 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
 
     @Test
     void testFindByIdNonExistent() {
-        final var foundComment = this.postCommentService.findById("999999");
+        final var foundComment =
+                this.postCommentService.findById("999999", Objects.requireNonNull(this.testUser.username));
         assertTrue(foundComment.isEmpty());
     }
 
@@ -193,7 +196,7 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
         final var comment2 = ServiceTestDataBuilder.createUniquePostCommentDto("Second comment", postPublicId);
         this.postCommentService.createComment(comment2, username);
 
-        final var postComments = this.postCommentService.findByPostPublicId(postPublicId, 0, 20);
+        final var postComments = this.postCommentService.findByPostPublicId(postPublicId, 0, 20, username);
 
         assertNotNull(postComments);
         assertTrue(postComments.size() >= 2);
@@ -216,7 +219,7 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
                 ServiceTestDataBuilder.createUniquePostCommentDto("User comment 2", this.testPost.publicId);
         this.postCommentService.createComment(comment2, username2);
 
-        final var userComments = this.postCommentService.findByUserPublicId(userPublicId, 0, 20);
+        final var userComments = this.postCommentService.findByUserPublicId(userPublicId, 0, 20, username2);
         assertNotNull(userComments);
         assertTrue(userComments.size() >= 2);
 
@@ -232,7 +235,8 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
                 ServiceTestDataBuilder.createUniquePostCommentDto("Recent comment", this.testPost.publicId);
         this.postCommentService.createComment(comment1, Objects.requireNonNull(this.testUser.username));
 
-        final var recentComments = this.postCommentService.findRecentComments(10);
+        final var recentComments =
+                this.postCommentService.findRecentComments(10, Objects.requireNonNull(this.testUser.username));
 
         assertNotNull(recentComments);
         assertTrue(recentComments.size() >= 1);
@@ -299,7 +303,8 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
         final var commentDto = ServiceTestDataBuilder.createUniquePostCommentDto("Comment", unpublishedPost.publicId);
         final var exception = assertThrows(ValidationException.class, () -> this.postCommentService
                 .createComment(commentDto, Objects.requireNonNull(this.testUser.username)));
-        assertEquals("Cannot add comment to an unpublished post.", exception.getMessage());
+        assertEquals("Post with Public ID " + unpublishedPost.publicId + " not found or not published",
+                exception.getMessage());
     }
 
     @Test
@@ -320,14 +325,15 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
 
     @Test
     void testSearchCommentsWithEmptyQuery() {
-        final var results = this.postCommentService.searchComments("");
+        final var results = this.postCommentService.searchComments("", Objects.requireNonNull(this.testUser.username));
         assertNotNull(results);
     }
 
     @Test
     void testSearchCommentsWithNullQuery() {
         @SuppressWarnings("NullAway")
-        final var results = this.postCommentService.searchComments(null);
+        final var results =
+                this.postCommentService.searchComments(null, Objects.requireNonNull(this.testUser.username));
         assertNotNull(results);
     }
 
@@ -335,7 +341,8 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
     @TestTransaction
     void testFindByDateRangeWithNullDates() {
         @SuppressWarnings("NullAway")
-        final var results = this.postCommentService.findByDateRange(null, null);
+        final var results =
+                this.postCommentService.findByDateRange(null, null, Objects.requireNonNull(this.testUser.username));
         assertNotNull(results);
         assertTrue(results.isEmpty());
     }
@@ -349,7 +356,8 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
         final String commentPublicId = Objects.requireNonNull(createdComment.publicId);
 
         final LocalDate today = LocalDate.now(ZoneId.systemDefault());
-        final var results = this.postCommentService.findByDateRange(today.minusDays(1), today.plusDays(1));
+        final var results = this.postCommentService.findByDateRange(today.minusDays(1), today.plusDays(1),
+                Objects.requireNonNull(this.testUser.username));
         assertTrue(results.stream().anyMatch(result -> commentPublicId.equals(result.publicId)));
     }
 
@@ -377,8 +385,8 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
             this.postCommentService.createComment(comment, username);
         }
 
-        final var page0 = this.postCommentService.findByPostPublicId(postPublicId, 0, 2);
-        final var page1 = this.postCommentService.findByPostPublicId(postPublicId, 1, 2);
+        final var page0 = this.postCommentService.findByPostPublicId(postPublicId, 0, 2, username);
+        final var page1 = this.postCommentService.findByPostPublicId(postPublicId, 1, 2, username);
 
         assertTrue(page0.size() > 0);
         assertTrue(page1.size() > 0);
@@ -395,8 +403,8 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
             this.postCommentService.createComment(comment, username);
         }
 
-        final var page0 = this.postCommentService.findByUserPublicId(userPublicId, 0, 2);
-        final var page1 = this.postCommentService.findByUserPublicId(userPublicId, 1, 2);
+        final var page0 = this.postCommentService.findByUserPublicId(userPublicId, 0, 2, username);
+        final var page1 = this.postCommentService.findByUserPublicId(userPublicId, 1, 2, username);
 
         assertTrue(page0.size() > 0);
         assertTrue(page1.size() > 0);
