@@ -2,7 +2,9 @@ package de.vptr.midas.gui.service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 import jakarta.annotation.Nullable;
@@ -14,8 +16,13 @@ import jakarta.ws.rs.WebApplicationException;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
 
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.server.VaadinResponse;
+import com.vaadin.flow.server.VaadinService;
 import com.vaadin.flow.server.VaadinServletRequest;
 import com.vaadin.flow.server.VaadinSession;
+import com.vaadin.flow.server.VaadinSessionState;
+import com.vaadin.flow.shared.communication.PushMode;
 
 import de.vptr.midas.gui.client.AuthClient;
 import de.vptr.midas.gui.dto.AuthResultDto;
@@ -31,6 +38,9 @@ public class AuthService {
             SessionAttribute.of("authenticated.session-id", String.class);
     private static final SessionAttribute<Boolean> AUTHENTICATED_ATTRIBUTE =
             SessionAttribute.of("authenticated.status", Boolean.class);
+    /** The ticket the last {@link #renewSession()} issued, until a credential check has signed in with it. */
+    private static final SessionAttribute<String> TICKET_ATTRIBUTE =
+            SessionAttribute.of("sign-in.ticket", String.class);
 
     @Inject
     @RestClient
@@ -43,13 +53,70 @@ public class AuthService {
     SessionAuthorizationStore sessionAuthorizationStore;
 
     /**
-     * Authenticates the user credentials.
+     * Prepares the session for a sign-in: moves it to a new servlet session with a new ID, closes every page of the
+     * session but the current one, and issues the ticket the credential check needs to sign in.
+     *
+     * <p>
+     * The old servlet session ends here. {@code changeSessionId()}, which Vaadin recommends instead, would only rename
+     * it: a request that found it under the old ID and still waits for the session lock would go on, and could open a
+     * page that is signed in as soon as the user is. The user's own waiting requests are refused as well, which makes
+     * the browser load the page anew.
+     *
+     * <p>
+     * Call it in the request of the click, before the check starts. A background thread, a {@code ui.access} task or a
+     * message over a WebSocket has no response, so the browser would never get the cookie with the new ID.
+     *
+     * <p>
+     * The current page has push switched off from here on, so it has to poll for the result. The server does not notice
+     * when a push connection opened under the ended servlet session drops: it would go on pushing, and once the browser
+     * reconnects, sending what it missed would block a server thread, and every new push connection, for a minute. Do
+     * not switch push on again: a browser that is just reconnecting then loses the result.
+     *
+     * <p>
+     * A closed page leaves the session, and loses its push connection, at the end of this request. Its browser then
+     * reconnects, learns that the page is gone and loads it anew.
+     *
+     * @return the ticket to pass to {@link #authenticate}; it works once, and only until this method is called again
+     * @throws IllegalStateException
+     *             if there is no current request, response, session or page, or the session has already ended
+     */
+    @SuppressWarnings("removal")
+    public String renewSession() {
+        final var request = VaadinServletRequest.getCurrent();
+        final var session = VaadinSession.getCurrent();
+        final var currentUi = UI.getCurrent();
+        if (request == null || VaadinResponse.getCurrent() == null || session == null || currentUi == null) {
+            throw new IllegalStateException("Renewing the session needs a current request, response, session and page");
+        }
+
+        return withSessionLock(session, () -> {
+            if (session.getState() != VaadinSessionState.OPEN) {
+                throw new IllegalStateException("The session has already ended");
+            }
+            currentUi.getPushConfiguration().setPushMode(PushMode.DISABLED);
+            VaadinService.reinitializeSession(request);
+            final var ticket = UUID.randomUUID().toString();
+            TICKET_ATTRIBUTE.write(session, ticket);
+
+            List.copyOf(session.getUIs()).stream().filter(ui -> !ui.equals(currentUi))
+                    .forEach(ui -> ui.accessSynchronously(ui::close));
+            return ticket;
+        });
+    }
+
+    /**
+     * Checks the user's credentials and signs the session in, provided it has not ended and {@code ticket} is the one
+     * {@link #renewSession()} issued last. A later click on Login therefore defeats a check that is still running. Such
+     * a check reports invalid credentials, which nobody sees: its page is closed, or has already shown a timeout.
+     *
+     * <p>
+     * Any failed check leaves the session as it is.
      *
      * <p>
      * Note: Do NOT add @Timeout here. The UiAsyncExecutor applies timeout at the call site. Timeout interceptors fail
      * on non-Quarkus threads that lack config context.
      */
-    public AuthResultDto authenticate(final String username, final String password) {
+    public AuthResultDto authenticate(final String username, final String password, final String ticket) {
         LOG.trace("Starting authentication");
 
         if (isBlank(username) || isBlank(password)) {
@@ -73,19 +140,16 @@ public class AuthService {
                 return AuthResultDto.backendUnavailable();
             }
 
-            this.establishSession(session, username, authHeader);
+            if (!this.establishSession(session, username, authHeader, ticket)) {
+                LOG.debug("Ignoring a credential check whose ticket or session is no longer valid");
+                return AuthResultDto.invalidCredentials();
+            }
 
             LOG.trace("User authenticated successfully");
             return AuthResultDto.success();
 
         } catch (final WebApplicationException e) {
-            if (e.getResponse().getStatus() == 401) {
-                LOG.trace("Authentication failed - invalid credentials");
-                return AuthResultDto.invalidCredentials();
-            } else {
-                LOG.errorf("Backend returned HTTP error %s during authentication", e.getResponse().getStatus());
-                return AuthResultDto.backendUnavailable();
-            }
+            return failedCheck(e.getResponse().getStatus());
         } catch (final ProcessingException e) {
             LOG.error("Backend connection failed during authentication", e);
             return AuthResultDto.backendUnavailable();
@@ -95,22 +159,36 @@ public class AuthService {
         }
     }
 
+    private static AuthResultDto failedCheck(final int status) {
+        if (status == 401) {
+            LOG.trace("Authentication failed - invalid credentials");
+            return AuthResultDto.invalidCredentials();
+        }
+        LOG.errorf("Backend returned HTTP error %s during authentication", status);
+        return AuthResultDto.backendUnavailable();
+    }
+
     private static boolean isBlank(@Nullable final String value) {
         return value == null || value.trim().isEmpty();
     }
 
-    private void establishSession(final VaadinSession session, final String username, final String authHeader) {
-        withSessionLock(session, () -> {
-            final var previousSessionId = SESSION_ID_ATTRIBUTE.read(session, LOG).orElse(null);
-            if (previousSessionId != null) {
-                this.sessionAuthorizationStore.revokeSession(previousSessionId);
+    /** Signs an open session in and uses up the ticket; otherwise, or if the ticket is not valid, returns false. */
+    private boolean establishSession(final VaadinSession session, final String username, final String authHeader,
+            final String ticket) {
+        return withSessionLock(session, () -> {
+            if (session.getState() != VaadinSessionState.OPEN
+                    || TICKET_ATTRIBUTE.read(session, LOG).filter(stored -> stored.equals(ticket)).isEmpty()) {
+                return false;
             }
+
             final var sessionId = this.sessionAuthorizationStore.createSession(authHeader);
 
             // The API stores usernames in lower case and signs in any spelling; the views compare with the stored one
             USERNAME_ATTRIBUTE.write(session, username.toLowerCase(Locale.ROOT));
             SESSION_ID_ATTRIBUTE.write(session, sessionId);
             AUTHENTICATED_ATTRIBUTE.write(session, Boolean.TRUE);
+            TICKET_ATTRIBUTE.clear(session);
+            return true;
         });
     }
 
@@ -118,12 +196,10 @@ public class AuthService {
     public void logout() {
         LOG.trace("Logging out current user");
 
-        // Clear cached user rank before closing the session
-        this.userRankService.clearCachedUserRank();
-
         final var session = VaadinSession.getCurrent();
         if (session != null) {
             withSessionLock(session, () -> {
+                this.userRankService.clearCachedUserRank();
                 final var sessionId = SESSION_ID_ATTRIBUTE.read(session, LOG).orElse(null);
                 if (sessionId != null) {
                     this.sessionAuthorizationStore.revokeSession(sessionId);
@@ -133,7 +209,6 @@ public class AuthService {
             });
         }
 
-        // Invalidate underlying HTTP session to prevent session fixation
         final var httpRequest = VaadinServletRequest.getCurrent();
         if (httpRequest != null) {
             final var httpSession = httpRequest.getSession(false);

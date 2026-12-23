@@ -110,7 +110,6 @@ public abstract class AbstractMainLayoutBase extends VerticalLayout implements R
 
         this.logoutButton = new LogoutButton(ignore -> {
             this.authService.logout();
-            this.userRankService.clearCachedUserRank();
             this.onLogout();
             this.getUI().ifPresent(ui -> ui.navigate(LoginView.class));
         });

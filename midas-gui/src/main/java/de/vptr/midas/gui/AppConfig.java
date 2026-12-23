@@ -10,6 +10,7 @@ import com.vaadin.flow.theme.lumo.Lumo;
 @StyleSheet("/" + Lumo.STYLESHEET)
 @StyleSheet("/styles.css")
 @PageTitle("Midas")
+// Keep a transport that sends the client's requests over XHR, as the default does: AuthService.renewSession needs it.
 @Push
 public class AppConfig implements AppShellConfigurator {
 }

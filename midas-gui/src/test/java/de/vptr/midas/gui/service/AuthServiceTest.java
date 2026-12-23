@@ -1,8 +1,11 @@
 package de.vptr.midas.gui.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -19,14 +22,18 @@ import jakarta.ws.rs.core.Response;
 
 import org.assertj.core.api.Assertions;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 
 import com.vaadin.flow.server.VaadinSession;
+import com.vaadin.flow.server.VaadinSessionState;
 
 import de.vptr.midas.gui.client.AuthClient;
 import de.vptr.midas.gui.dto.AuthResultDto;
@@ -34,6 +41,9 @@ import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.util.AbstractSessionServiceTestBase;
 
 class AuthServiceTest extends AbstractSessionServiceTestBase {
+
+    private static final String TICKET_ATTRIBUTE = "sign-in.ticket";
+    private static final String TICKET = "ticket";
 
     @Mock
     @RestClient
@@ -48,36 +58,68 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
     @InjectMocks
     AuthService authService;
 
+    @BeforeEach
+    void openSession() {
+        lenient().when(this.vaadinSession.getState()).thenReturn(VaadinSessionState.OPEN);
+    }
+
     @Test
     void authenticate_shouldReturnSuccess_whenCredentialsAreValid() {
         // Given
         final String username = "testuser";
         final String password = "testpass";
-        final String oldSessionId = "old-session";
         final String newSessionId = "new-session";
         final String expectedHeader = "Basic "
                 + Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
-        when(this.vaadinSession.getAttribute("authenticated.session-id")).thenReturn(oldSessionId);
+        when(this.vaadinSession.getAttribute(TICKET_ATTRIBUTE)).thenReturn(TICKET);
         when(this.sessionAuthorizationStore.createSession(expectedHeader)).thenReturn(newSessionId);
 
         // When
-        final AuthResultDto result = this.authService.authenticate(username, password);
+        final AuthResultDto result = this.authService.authenticate(username, password, TICKET);
 
         // Then
         assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.SUCCESS);
-        verify(this.sessionAuthorizationStore).revokeSession(oldSessionId);
         verify(this.sessionAuthorizationStore).createSession(expectedHeader);
         verify(this.vaadinSession).setAttribute("authenticated.username", username);
         verify(this.vaadinSession).setAttribute("authenticated.session-id", newSessionId);
         verify(this.vaadinSession).setAttribute("authenticated.status", true);
+        verify(this.vaadinSession).setAttribute(TICKET_ATTRIBUTE, null);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "ticket of a later click")
+    void authenticate_shouldSignNobodyIn_whenItsTicketIsNotTheStoredOne(@Nullable final String storedTicket) {
+        when(this.vaadinSession.getAttribute(TICKET_ATTRIBUTE)).thenReturn(storedTicket);
+
+        this.assertRefused(this.authService.authenticate("testuser", "testpass", TICKET));
+    }
+
+    @Test
+    @SuppressWarnings("NullAway")
+    void authenticate_shouldSignNobodyIn_whenThereIsNoTicketAtAll() {
+        this.assertRefused(this.authService.authenticate("testuser", "testpass", null));
+    }
+
+    private void assertRefused(final AuthResultDto result) {
+        verify(this.authClient).validateCredentials(anyString());
+        assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.INVALID_CREDENTIALS);
+        verifyNoInteractions(this.sessionAuthorizationStore, this.userRankService);
+        this.verifySessionUntouched();
+    }
+
+    private void verifySessionUntouched() {
+        verify(this.vaadinSession, never()).setAttribute(anyString(), any());
+        verify(this.vaadinSession, never()).close();
     }
 
     /** The API stores usernames in lower case, and the views compare the session's name with those. */
     @Test
     void authenticate_shouldKeepUsernameInLowerCase() {
+        when(this.vaadinSession.getAttribute(TICKET_ATTRIBUTE)).thenReturn(TICKET);
         when(this.sessionAuthorizationStore.createSession(anyString())).thenReturn("new-session");
 
-        assertThat(this.authService.authenticate("TestUser", "testpass").getStatus())
+        assertThat(this.authService.authenticate("TestUser", "testpass", TICKET).getStatus())
                 .isEqualTo(AuthResultDto.Status.SUCCESS);
 
         verify(this.vaadinSession).setAttribute("authenticated.username", "testuser");
@@ -86,7 +128,7 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
     /** Basic Auth would sign in the part before the colon, and the session would keep a name no account has. */
     @Test
     void authenticate_shouldRefuseNameWithColon_withoutCallingTheApi() {
-        assertThat(this.authService.authenticate("alice:pass", "wo:rd").getStatus())
+        assertThat(this.authService.authenticate("alice:pass", "wo:rd", TICKET).getStatus())
                 .isEqualTo(AuthResultDto.Status.INVALID_CREDENTIALS);
 
         verifyNoInteractions(this.authClient);
@@ -105,7 +147,7 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
     @Test
     void authenticate_shouldReturnInvalidInput_whenUsernameIsEmpty() {
         // When
-        final AuthResultDto result = this.authService.authenticate("", "password");
+        final AuthResultDto result = this.authService.authenticate("", "password", TICKET);
 
         // Then
         assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.INVALID_INPUT);
@@ -114,7 +156,7 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
     @Test
     void authenticate_shouldReturnInvalidInput_whenPasswordIsEmpty() {
         // When
-        final AuthResultDto result = this.authService.authenticate("username", "");
+        final AuthResultDto result = this.authService.authenticate("username", "", TICKET);
 
         // Then
         assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.INVALID_INPUT);
@@ -124,7 +166,7 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
     @SuppressWarnings("NullAway")
     void authenticate_shouldReturnInvalidInput_whenUsernameIsNull() {
         // When
-        final AuthResultDto result = this.authService.authenticate(null, "password");
+        final AuthResultDto result = this.authService.authenticate(null, "password", TICKET);
 
         // Then
         assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.INVALID_INPUT);
@@ -134,7 +176,7 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
     @SuppressWarnings("NullAway")
     void authenticate_shouldReturnInvalidInput_whenPasswordIsNull() {
         // When
-        final AuthResultDto result = this.authService.authenticate("username", null);
+        final AuthResultDto result = this.authService.authenticate("username", null, TICKET);
 
         // Then
         assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.INVALID_INPUT);
@@ -157,10 +199,11 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
         doThrow(exception).when(this.authClient).validateCredentials(anyString());
 
         // When
-        final AuthResultDto result = this.authService.authenticate(username, password);
+        final AuthResultDto result = this.authService.authenticate(username, password, TICKET);
 
         // Then
         assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.INVALID_CREDENTIALS);
+        this.verifySessionUntouched();
     }
 
     @Test
@@ -174,18 +217,19 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
         this.assertBackendUnavailable(new ProcessingException("Network error"));
     }
 
-    private void assertBackendUnavailable(final ProcessingException exception) {
+    private void assertBackendUnavailable(final RuntimeException exception) {
         doThrow(exception).when(this.authClient).validateCredentials(anyString());
-        final AuthResultDto result = this.authService.authenticate("testuser", "testpass");
+        final AuthResultDto result = this.authService.authenticate("testuser", "testpass", TICKET);
         assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.BACKEND_UNAVAILABLE);
         assertThat(result.getMessage()).isEqualTo("Backend service unavailable. Please try again later.");
+        this.verifySessionUntouched();
     }
 
     @Test
     void authenticate_shouldReturnBackendUnavailable_whenSessionUnavailableAfterValidation() {
         this.vaadinSessionMock.when(VaadinSession::getCurrent).thenReturn(null);
 
-        final AuthResultDto result = this.authService.authenticate("testuser", "testpass");
+        final AuthResultDto result = this.authService.authenticate("testuser", "testpass", TICKET);
 
         assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.BACKEND_UNAVAILABLE);
         assertThat(result.getMessage()).isEqualTo("Backend service unavailable. Please try again later.");
@@ -194,13 +238,19 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
 
     @Test
     void authenticate_shouldReturnBackendUnavailable_whenUnexpectedRuntimeExceptionOccurs() {
-        doThrow(new IllegalStateException("secret backend detail")).when(this.authClient)
-                .validateCredentials(anyString());
+        this.assertBackendUnavailable(new IllegalStateException("secret backend detail"));
+    }
 
-        final AuthResultDto result = this.authService.authenticate("testuser", "testpass");
+    @Test
+    void authenticate_shouldSignNobodyIn_whenTheSessionHasEnded() {
+        lenient().when(this.vaadinSession.getAttribute(TICKET_ATTRIBUTE)).thenReturn(TICKET);
+        when(this.vaadinSession.getState()).thenReturn(VaadinSessionState.CLOSING);
 
-        assertThat(result.getStatus()).isEqualTo(AuthResultDto.Status.BACKEND_UNAVAILABLE);
-        assertThat(result.getMessage()).isEqualTo("Backend service unavailable. Please try again later.");
+        assertThat(this.authService.authenticate("testuser", "testpass", TICKET).getStatus())
+                .isEqualTo(AuthResultDto.Status.INVALID_CREDENTIALS);
+
+        verifyNoInteractions(this.sessionAuthorizationStore);
+        this.verifySessionUntouched();
     }
 
     @Test
@@ -211,8 +261,11 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
         // When
         this.authService.logout();
 
-        // Then - Verify that user rank cache is cleared and session is closed
-        verify(this.userRankService).clearCachedUserRank();
+        // Then - the cached rank is cleared under the session lock, and the session is closed
+        final var order = inOrder(this.vaadinSession, this.userRankService);
+        order.verify(this.vaadinSession).lock();
+        order.verify(this.userRankService).clearCachedUserRank();
+        order.verify(this.vaadinSession).unlock();
         verify(this.sessionAuthorizationStore).revokeSession("session-1");
         verify(this.vaadinSession).setAttribute("authenticated.username", null);
         verify(this.vaadinSession).setAttribute("authenticated.session-id", null);

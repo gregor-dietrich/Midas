@@ -22,6 +22,7 @@ GUI services are tested in two layers:
 
 - `AbstractHttpContractTest` / `StubBackend`: base and stub for the contract
   tests; every request must go to `/api/v1/` and carry the Authorization header.
+  `SignInHttpTest` uses the stub alone, without those two checks.
   `AuthServiceHttpContractTest` runs the real `AuthService` instead of the
   base's mock, for the login check and the header a generated client sends from
   a worker thread.

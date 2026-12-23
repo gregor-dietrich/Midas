@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.vaadin.flow.server.VaadinSession;
+import com.vaadin.flow.server.VaadinSessionState;
 
 import de.vptr.midas.gui.client.MidasClientHeadersFactory;
 import de.vptr.midas.gui.dto.AuthResultDto;
@@ -44,6 +45,7 @@ class AuthServiceHttpContractTest {
 
     private static final String USERNAME = "member";
     private static final String PASSWORD = "s3cret";
+    private static final String TICKET = "ticket";
     private static final String CREDENTIALS =
             "Basic " + Base64.getEncoder().encodeToString((USERNAME + ":" + PASSWORD).getBytes(StandardCharsets.UTF_8));
 
@@ -62,7 +64,9 @@ class AuthServiceHttpContractTest {
     void setUpSession() {
         StubBackend.reset();
         this.attributes.clear();
+        this.attributes.put("sign-in.ticket", TICKET);
         this.session = mock(VaadinSession.class);
+        when(this.session.getState()).thenReturn(VaadinSessionState.OPEN);
         when(this.session.getAttribute(anyString()))
                 .thenAnswer(call -> this.attributes.get(call.<String>getArgument(0)));
         doAnswer(call -> this.attributes.put(call.getArgument(0), call.getArgument(1))).when(this.session)
@@ -81,7 +85,7 @@ class AuthServiceHttpContractTest {
     void authenticate_validatesTheEnteredCredentialsAtTheAuthEndpoint() {
         StubBackend.stub("HEAD", "/auth", 200, null);
 
-        assertThat(this.authService.authenticate(USERNAME, PASSWORD).getStatus())
+        assertThat(this.authService.authenticate(USERNAME, PASSWORD, TICKET).getStatus())
                 .isEqualTo(AuthResultDto.Status.SUCCESS);
 
         final var request = StubBackend.onlyRequest();
@@ -99,7 +103,7 @@ class AuthServiceHttpContractTest {
     void generatedClient_sendsTheSessionsCredentials_fromWorkerThread() throws Exception {
         StubBackend.stub("HEAD", "/auth", 200, null);
         StubBackend.stub("GET", "/accounts/my", 200, "[]");
-        assertThat(this.authService.authenticate(USERNAME, PASSWORD).getStatus())
+        assertThat(this.authService.authenticate(USERNAME, PASSWORD, TICKET).getStatus())
                 .isEqualTo(AuthResultDto.Status.SUCCESS);
 
         final var session = VaadinSession.getCurrent();

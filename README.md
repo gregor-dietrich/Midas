@@ -261,6 +261,9 @@ docker compose up -d --build
 `SQL_PASSWORD` and `APP_BOOTSTRAP_ADMIN_PASSWORD` must be set (e.g. in `.env`)
 before the first `docker compose up`; see the table below.
 
+Behind a proxy that terminates TLS, the GUI's session cookie is marked `Secure`
+only if the proxy sends `X-Forwarded-Proto`.
+
 ### Trusted Certificates
 
 The images reject TLS certificates issued by the compromised eMudhra
@@ -498,7 +501,7 @@ List and recent endpoints normalize pagination inputs before service calls:
   which reads it through `AuthService` and throws `AuthenticationException`
   before a request is sent when the session has none. Only `AuthClient` passes
   credentials explicitly, at login.
-- Re-authentication and logout revoke the previous session mapping.
+- Logout revokes the session mapping.
 
 ### GUI — Backend Error Parsing
 

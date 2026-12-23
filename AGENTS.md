@@ -358,6 +358,26 @@ commit and run both again, until a final pass succeeds.
   must do, such as sort by a unique key (`created` alone ties).
 - **Security**: Basic Auth with BCrypt. The GUI stores backend credentials
   behind an opaque session ID.
+- **Session at sign-in**: the click on Login ends the servlet session, starts a
+  new one and closes the session's other pages, before the credential check
+  starts (`AuthService.renewSession`; its Javadoc has the reasons).
+  - Never use `changeSessionId()` for it, although Vaadin recommends that and
+    marks `VaadinService.reinitializeSession` for removal: it only renames the
+    session. Once Vaadin removes the method, whatever replaces it has to end the
+    old servlet session as well.
+  - Keep `@Push` on a transport that sends client requests over XHR (the
+    default), or nobody can sign in.
+  - The login page polls for the result of the check, with push switched off for
+    good. Never let push deliver it: a dropped connection could then block the
+    GUI for a minute.
+  - A click in a session that is already signed in only loads the start page, so
+    a wrong password never affects a signed-in user.
+  - Leave the login page by loading a new page instead of navigating
+    (`LoginView.loadPage`), since other views need push.
+- **Session cookie**: `SessionCookieHardening` sets `HttpOnly`, `SameSite=Lax`
+  and, for a request that counts as HTTPS (TLS, or `X-Forwarded-Proto` from the
+  proxy), `Secure` on `JSESSIONID`. `quarkus.http.same-site-cookie` does not
+  reach that cookie.
 - **Architecture**: Prefer composition and clear abstraction. Use MicroProfile
   Fault Tolerance in the GUI for resilient API communication.
 
