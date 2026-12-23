@@ -152,7 +152,8 @@ starts a PostgreSQL container (port 55432) — no manual setup needed.
 Flyway creates and upgrades the schema on startup in every profile
 (`midas-api/src/main/resources/db/migration`); Hibernate only validates it. Dev
 and test also load demo accounts from `db/demo/R__demo_data.sql`, whose password
-is the username (e.g. `admin`/`admin`).
+is the username (e.g. `admin`/`admin`), but for two disabled accounts named in
+the file's header.
 
 Flyway refuses a database built from an earlier V1 (checksum mismatch) or from
 the pre-Flyway `init.sql` (no schema history): recreate it with `docker compose
@@ -162,12 +163,13 @@ accounts.
 For production, the `docker-compose.yml` at the project root includes a
 PostgreSQL service. Production seeds no account. On any start that finds the
 `users` table empty, the API creates an admin from
-`APP_BOOTSTRAP_ADMIN_USERNAME` (default `admin`, 3–50 characters, no `:`) and
-`APP_BOOTSTRAP_ADMIN_PASSWORD`, which must meet the regular password rules (8–72
-characters and at most 72 bytes, with a digit, a lowercase and an uppercase
-letter, and one of `@#$%^&+=!`). Without a password it refuses to start. Once
-any account exists, both settings are ignored and can be removed. To regain
-access later, see [Break-glass: Reset a Lost Admin
+`APP_BOOTSTRAP_ADMIN_USERNAME` (default `admin`; 3–50 ASCII letters, digits,
+`.`, `_` and `-`) and `APP_BOOTSTRAP_ADMIN_PASSWORD`, which must meet the regular
+password rules (8–72 characters and at most 72 bytes, with a digit, a lowercase
+and an uppercase letter, and one of `@#$%^&+=!`). Without a password it refuses
+to start. Usernames are stored in lower case, this one included, and signing in
+ignores case. Once any account exists, both settings are ignored and can be
+removed. To regain access later, see [Break-glass: Reset a Lost Admin
 Password](#break-glass-reset-a-lost-admin-password).
 
 A production build also refuses to start under the `dev` or `test` profile (e.g.
@@ -364,7 +366,8 @@ UPDATE users SET password = :'hash' WHERE username = '<admin>';
 ```
 
 If the list is empty, no active administrator remains: restore every permission
-of the Administrator rank seeded by the schema, then give a user that rank back:
+of the Administrator rank seeded by the schema, then give a user that rank back
+(write the username in lower case, as it is stored):
 
 ```sql
 UPDATE user_ranks SET
@@ -445,6 +448,11 @@ VALUES ('01AN4Z07BY79KA1307SR9X4MV3', 'Administrator',
   may always get the configured default rank, and `/users/me/password` is
   unaffected. A user or rank change also returns `403` when its caller was
   banned, deactivated or deleted while the request waited.
+- Updating or patching a user returns `422` when it sets the caller's own
+  password: callers change that through `POST /users/me/password`, which asks
+  for the current one.
+- Usernames consist of ASCII letters, digits, `.`, `_` and `-` and are stored in
+  lower case; signing in and looking a user up by username ignore case.
 - Fields the caller's rank may not set are ignored, not refused: without
   `user-rank:edit` a user's rank, without `admin:view` its `banned` and
   `activated` keep their current values, or on create the defaults (the default

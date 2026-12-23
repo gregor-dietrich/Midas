@@ -15,6 +15,7 @@ import org.jboss.logging.Logger;
 
 import de.vptr.midas.api.service.UserService;
 import de.vptr.midas.api.util.LogSanitizer;
+import de.vptr.midas.api.util.UsernameUtil;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.ShutdownEvent;
@@ -94,7 +95,7 @@ public class AppLifecycleBean {
             LOG.infof(
                     "Created the initial admin account '%s'. APP_BOOTSTRAP_ADMIN_PASSWORD is no longer needed and can "
                             + "be removed from the configuration.",
-                    LogSanitizer.sanitize(this.bootstrapAdminUsername));
+                    LogSanitizer.sanitize(UsernameUtil.normalize(this.bootstrapAdminUsername)));
         }
     }
 

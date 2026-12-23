@@ -3,24 +3,21 @@ package de.vptr.midas.api.security;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Arrays;
-import java.util.Set;
+import java.util.Objects;
 
 import jakarta.annotation.Nullable;
-import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.transaction.Transactional;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.context.ManagedExecutor;
 import org.jboss.logging.Logger;
 
 import de.vptr.midas.api.entity.UserEntity;
-import de.vptr.midas.api.util.IpUtil;
 import de.vptr.midas.api.util.LogSanitizer;
+import de.vptr.midas.api.util.UsernameUtil;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.identity.AuthenticationRequestContext;
@@ -31,7 +28,6 @@ import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.Vertx;
-import io.vertx.ext.web.RoutingContext;
 
 /** Type definition. */
 @ApplicationScoped
@@ -62,20 +58,6 @@ public class UserIdentityProvider implements IdentityProvider<UsernamePasswordAu
     @Inject
     LoginAttemptService loginAttemptService;
 
-    @Inject
-    Instance<RoutingContext> routingContextInstance;
-
-    @ConfigProperty(name = "app.security.trusted-proxy-ips", defaultValue = "127.0.0.1,::1,0:0:0:0:0:0:0:1")
-    @Nullable
-    String trustedProxyIpsConfig;
-
-    private Set<String> trustedProxyIps;
-
-    @PostConstruct
-    void initConfig() {
-        this.trustedProxyIps = IpUtil.parseTrustedProxyIps(this.trustedProxyIpsConfig);
-    }
-
     @Override
     public Class<UsernamePasswordAuthenticationRequest> getRequestType() {
         return UsernamePasswordAuthenticationRequest.class;
@@ -88,27 +70,19 @@ public class UserIdentityProvider implements IdentityProvider<UsernamePasswordAu
         final var username = request.getUsername();
         final var password = request.getPassword() != null ? request.getPassword().getPassword().clone() : null;
 
-        var ip = "unknown";
-        if (Vertx.currentContext() != null) {
-            ip = Vertx.currentContext().getLocal("midas.client-ip");
-        }
+        // AuthFailureRateLimitFilter stores it for every request, before authentication
+        final var vertxContext = Vertx.currentContext();
+        final String ip = vertxContext != null ? vertxContext.getLocal("midas.client-ip") : null;
 
-        if (ip == null || "unknown".equals(ip)) {
-            try {
-                if (this.routingContextInstance.isResolvable()) {
-                    ip = IpUtil.resolveIp(this.routingContextInstance.get().request(), this.trustedProxyIps);
-                }
-            } catch (final RuntimeException e) {
-                LOG.debug("Could not determine client IP via CDI, using 'unknown'");
-            }
-        }
-
-        final var finalIp = ip != null ? ip : "unknown";
-        return Uni.createFrom().item(() -> this.authenticateUser(username, password, finalIp))
+        return Uni.createFrom()
+                .item(() -> this.authenticateUser(username, password, Objects.requireNonNullElse(ip, "unknown")))
                 .runSubscriptionOn(this.executor);
     }
 
-    SecurityIdentity authenticateUser(final String username, @Nullable final char[] password, final String ip) {
+    SecurityIdentity authenticateUser(@Nullable final String givenUsername, @Nullable final char[] password,
+            final String ip) {
+        // The lookup, the principal and both throttles use the stored spelling; an absent name matches no user
+        final var username = Objects.requireNonNullElse(UsernameUtil.normalize(givenUsername), "");
         final var clientKey = username + ":" + ip;
         try {
             if (this.authFailureRateLimitService.isBlocked(clientKey)) {

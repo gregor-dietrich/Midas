@@ -149,8 +149,8 @@ public class UserRankIdentityAugmentorTest {
     }
 
     @ParameterizedTest
-    @CsvSource(value = { "nonExistingUser,passwordDoesNotMatter", "bannedUser,bannedUser",
-            "notActivatedUser,notActivatedUser", ",", " , ", "null,null" }, nullValues = "null")
+    @CsvSource(value = { "nonExistingUser,passwordDoesNotMatter", "banneduser,bannedUser",
+            "notactivateduser,notActivatedUser", ",", " , ", "null,null" }, nullValues = "null")
     void testAugmentIdentity_fails(final String username, final String password) {
         assertThrows(AuthenticationFailedException.class, () -> this.getAugmentedIdentity(username, password));
     }

@@ -62,14 +62,14 @@ class UserServiceRoleGatedFieldsTest {
 
     /** The user as the caller read it, sent back unchanged. */
     private static UserDto staleDto(final UserResponseDto read) {
-        return new UserDto(read.username, null, read.email, read.rankPublicId, read.banned, read.activated, null);
+        return new UserDto(read.username, null, read.email, read.rankPublicId, read.banned, read.activated);
     }
 
     /** A user at the User rank that a concurrent change has since moved to Guest. */
     @SuppressWarnings("NullAway")
     private UserResponseDto createDemotedUser() {
         final var stale = this.createUserWithRank(USER_RANK_ID);
-        this.userService.patchUser(stale.publicId, new UserDto(null, null, null, GUEST_RANK_ID, null, null, null));
+        this.userService.patchUser(stale.publicId, new UserDto(null, null, null, GUEST_RANK_ID, null, null));
         return stale;
     }
 
@@ -104,7 +104,7 @@ class UserServiceRoleGatedFieldsTest {
     @SuppressWarnings("NullAway")
     void testPatchWithoutAdminViewKeepsCurrentStatus() {
         final var stale = this.createUserWithRank(GUEST_RANK_ID);
-        this.userService.patchUser(stale.publicId, new UserDto(null, null, null, null, true, true, null));
+        this.userService.patchUser(stale.publicId, new UserDto(null, null, null, null, true, true));
 
         final var patched = this.userService.patchUser(stale.publicId, staleDto(stale), "guest");
         assertTrue(patched.banned);
@@ -116,7 +116,7 @@ class UserServiceRoleGatedFieldsTest {
     @SuppressWarnings("NullAway")
     void testUpdateWithoutAdminViewKeepsCurrentStatus() {
         final var stale = this.createUserWithRank(GUEST_RANK_ID);
-        this.userService.patchUser(stale.publicId, new UserDto(null, null, null, null, true, true, null));
+        this.userService.patchUser(stale.publicId, new UserDto(null, null, null, null, true, true));
 
         final var updated = this.userService.updateUser(stale.publicId, staleDto(stale), "guest");
         assertTrue(updated.banned);
@@ -144,7 +144,7 @@ class UserServiceRoleGatedFieldsTest {
     void testCallerWithBothRolesSetsRoleGatedFields() {
         final var created = this.createUserWithRank(USER_RANK_ID);
         final var patched = this.userService.patchUser(created.publicId,
-                new UserDto(null, null, null, GUEST_RANK_ID, true, true, null), "admin");
+                new UserDto(null, null, null, GUEST_RANK_ID, true, true), "admin");
         assertEquals(GUEST_RANK_ID, patched.rankPublicId);
         assertTrue(patched.banned);
         assertTrue(patched.activated);
@@ -156,10 +156,10 @@ class UserServiceRoleGatedFieldsTest {
     @SuppressWarnings("NullAway")
     void testBannedCallerCannotUnbanThemselves() {
         final var editor = this.createEditor();
-        this.userService.patchUser(editor.publicId, new UserDto(null, null, null, null, true, null, null));
+        this.userService.patchUser(editor.publicId, new UserDto(null, null, null, null, true, null));
 
         final var refusal = assertThrows(WebApplicationException.class, () -> this.userService
-                .patchUser(editor.publicId, new UserDto(null, null, null, null, false, null, null), editor.username));
+                .patchUser(editor.publicId, new UserDto(null, null, null, null, false, null), editor.username));
         assertEquals(403, refusal.getResponse().getStatus());
         assertEquals(PrivilegeCeiling.CALLER_INACTIVE_MESSAGE, refusal.getMessage());
         assertTrue(this.userService.findByUsername(editor.username).orElseThrow().banned);

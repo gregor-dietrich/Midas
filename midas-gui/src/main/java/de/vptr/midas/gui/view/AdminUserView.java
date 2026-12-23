@@ -66,7 +66,7 @@ public class AdminUserView extends AbstractAdminEntityView<UserResponseDto> {
 
     @Override
     protected String getSearchPlaceholder() {
-        return "Search by username or email...";
+        return "Search by username...";
     }
 
     @Override
@@ -81,8 +81,8 @@ public class AdminUserView extends AbstractAdminEntityView<UserResponseDto> {
 
     @Override
     protected void initAdditionalComponents() {
-        this.userDialog =
-                new AdminUserDialog(this.userService, this::setupLazyDataProvider, this.getAuthFailureRunnable());
+        this.userDialog = new AdminUserDialog(this.userService, this.authService, this::setupLazyDataProvider,
+                this.getAuthFailureRunnable());
     }
 
     private void loadRanksAsync() {

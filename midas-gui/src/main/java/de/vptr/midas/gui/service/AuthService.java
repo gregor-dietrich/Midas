@@ -2,6 +2,7 @@ package de.vptr.midas.gui.service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 import jakarta.annotation.Nullable;
@@ -55,6 +56,10 @@ public class AuthService {
             LOG.trace("Username or password is empty");
             return AuthResultDto.invalidInput();
         }
+        // Basic Auth splits at the first colon, so the rest of the name would count as part of the password
+        if (username.contains(":")) {
+            return AuthResultDto.invalidCredentials();
+        }
 
         try {
             final var authHeader = "Basic "
@@ -102,7 +107,8 @@ public class AuthService {
             }
             final var sessionId = this.sessionAuthorizationStore.createSession(authHeader);
 
-            USERNAME_ATTRIBUTE.write(session, username);
+            // The API stores usernames in lower case and signs in any spelling; the views compare with the stored one
+            USERNAME_ATTRIBUTE.write(session, username.toLowerCase(Locale.ROOT));
             SESSION_ID_ATTRIBUTE.write(session, sessionId);
             AUTHENTICATED_ATTRIBUTE.write(session, Boolean.TRUE);
         });
@@ -223,6 +229,12 @@ public class AuthService {
             return null;
         }
         return withSessionLock(session, () -> USERNAME_ATTRIBUTE.read(session, LOG).orElse(null));
+    }
+
+    /** Returns whether the session belongs to the user with this username. */
+    public boolean isCurrentUser(@Nullable final String username) {
+        final var currentUsername = this.getUsername();
+        return currentUsername != null && currentUsername.equals(username);
     }
 
     private void clearAuthenticationState(final VaadinSession session) {

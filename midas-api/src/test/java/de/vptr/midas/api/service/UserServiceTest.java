@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Locale;
 
 import jakarta.inject.Inject;
 import jakarta.validation.ConstraintViolationException;
@@ -56,11 +57,13 @@ class UserServiceTest {
     @SuppressWarnings("NullAway")
     void testCreateUser() {
         final var newUser = createUniqueUserDto("newTestUser", "newtest");
+        // Kept apart: the service lower-cases the DTO's own field
+        final var username = newUser.username;
         final var createdUser = this.userService.createUser(newUser);
 
         assertNotNull(createdUser);
         assertNotNull(createdUser.publicId);
-        assertEquals(newUser.username, createdUser.username);
+        assertEquals(username.toLowerCase(Locale.ROOT), createdUser.username);
         assertEquals(newUser.email, createdUser.email);
         // Password is not returned in response DTO
         assertNotNull(createdUser.created);
@@ -179,7 +182,7 @@ class UserServiceTest {
         dto.activated = true;
         final String publicId = QuarkusTransaction.requiringNew().call(() -> this.userService.createUser(dto).publicId);
         final Runnable ban =
-                () -> this.userService.patchUser(publicId, new UserDto(null, null, null, null, true, null, null));
+                () -> this.userService.patchUser(publicId, new UserDto(null, null, null, null, true, null));
         final Runnable changePassword = () -> this.userService.changePassword(dto.username,
                 new PasswordChangeDto(dto.password, "NewPassword123!"));
         try {
@@ -322,11 +325,12 @@ class UserServiceTest {
         final var created = this.userService.createUser(dto);
 
         final var patchDto = new UserDto();
-        patchDto.username = "patchedUsername_" + ServiceTestUtil.generateUniqueTestSuffix();
+        final var username = "patchedUsername_" + ServiceTestUtil.generateUniqueTestSuffix();
+        patchDto.username = username;
 
         final var patched = this.userService.patchUser(created.publicId, patchDto);
         assertNotNull(patched);
-        assertEquals(patchDto.username, patched.username);
+        assertEquals(username.toLowerCase(Locale.ROOT), patched.username);
     }
 
     @Test
@@ -491,7 +495,8 @@ class UserServiceTest {
 
         assertTrue(this.userService.createInitialAdmin("bootstrapAdmin", "B00tstr@p!"));
 
-        final UserEntity admin = UserEntity.find("username", "bootstrapAdmin").firstResult();
+        // The name is stored in lower case, as every username
+        final UserEntity admin = UserEntity.find("username", "bootstrapadmin").firstResult();
         assertNotNull(admin);
         assertEquals("Administrator", admin.rank.name);
         assertTrue(admin.activated);
@@ -505,6 +510,17 @@ class UserServiceTest {
         UserEntity.deleteAll();
         assertThrows(ConstraintViolationException.class,
                 () -> this.userService.createInitialAdmin("bootstrapAdmin", "password1"));
+        assertFalse(this.userService.hasUsers());
+    }
+
+    @Test
+    @TestTransaction
+    void testCreateInitialAdminRequiresPassword() {
+        UserEntity.deleteAll();
+        final var refusal = assertThrows(ConstraintViolationException.class,
+                () -> this.userService.createInitialAdmin("bootstrapAdmin", ""));
+        assertTrue(refusal.getConstraintViolations().stream()
+                .anyMatch(violation -> "Password is required".equals(violation.getMessage())));
         assertFalse(this.userService.hasUsers());
     }
 

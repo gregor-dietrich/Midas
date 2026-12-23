@@ -16,6 +16,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import de.vptr.midas.api.exception.ApiErrorResponse;
 import de.vptr.midas.api.util.IpUtil;
+import de.vptr.midas.api.util.UsernameUtil;
 import io.vertx.core.Vertx;
 import io.vertx.core.json.Json;
 import io.vertx.ext.web.Router;
@@ -55,16 +56,18 @@ public class AuthFailureRateLimitFilter {
     }
 
     void enforceAuthFailureRateLimit(final RoutingContext routingContext) {
+        // Stored whatever the header reads: UserIdentityProvider keys its throttles on it
+        final String ip = IpUtil.resolveIp(routingContext.request(), this.trustedProxyIps);
+        if (Vertx.currentContext() != null) {
+            Vertx.currentContext().putLocal("midas.client-ip", ip);
+        }
+
         final var authorizationHeader = routingContext.request().getHeader(AUTHORIZATION_HEADER);
-        if (authorizationHeader != null && authorizationHeader.startsWith(BASIC_PREFIX)) {
-            final var username = extractUsername(authorizationHeader);
+        // Quarkus accepts the scheme in any case
+        if (authorizationHeader != null
+                && authorizationHeader.regionMatches(true, 0, BASIC_PREFIX, 0, BASIC_PREFIX.length())) {
+            final var username = UsernameUtil.normalize(extractUsername(authorizationHeader));
             if (username != null) {
-                final String ip = IpUtil.resolveIp(routingContext.request(), this.trustedProxyIps);
-
-                if (Vertx.currentContext() != null) {
-                    Vertx.currentContext().putLocal("midas.client-ip", ip);
-                }
-
                 final String key = username + ":" + ip;
                 if (this.authFailureRateLimitService.isBlocked(key)) {
                     routingContext.response().setStatusCode(429)

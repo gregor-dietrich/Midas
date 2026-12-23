@@ -2,6 +2,9 @@ package de.vptr.midas.api.resource;
 
 import static de.vptr.midas.api.util.TestUtil.assertRateLimitResponse;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 
 import jakarta.annotation.Nullable;
@@ -21,6 +24,7 @@ class RateLimitFilterTest {
 
     private static final String FORWARDED_FOR_HEADER = "X-Forwarded-For";
     private static final String REAL_IP_HEADER = "X-Real-IP";
+    private static final String AUTHORIZATION_HEADER = "Authorization";
 
     @Test
     void testReadRequestsRateLimitedByIpAndEndpoint() {
@@ -130,6 +134,54 @@ class RateLimitFilterTest {
         assertRateLimitResponse(response, "Too many invalid authentication attempts");
     }
 
+    /** Sign-in ignores a username's case, so its spellings share one limit instead of getting one each (#82). */
+    @Test
+    void testInvalidBasicAuthAttemptsAreThrottledAcrossSpellings() {
+        final String ip = "198.51.100.19";
+        for (final String username : List.of("Spelled_User", "sPELLED_uSER")) {
+            TestUtil.given().header(FORWARDED_FOR_HEADER, ip).auth().preemptive().basic(username, "invalid_password")
+                    .when().get("/api/v1/users").then().statusCode(401);
+        }
+
+        for (final String username : List.of("SPELLED_USER", "spelled_user")) {
+            final var response = TestUtil.given().header(FORWARDED_FOR_HEADER, ip).auth().preemptive()
+                    .basic(username, "invalid_password").when().get("/api/v1/users").then();
+            assertRateLimitResponse(response, "Too many invalid authentication attempts");
+        }
+    }
+
+    /** Quarkus reads the scheme in any case, so the limit has to as well. */
+    @Test
+    void testInvalidBasicAuthAttemptsAreThrottledInAnySchemeCase() {
+        final String ip = "198.51.100.20";
+        final var credentials = encode("scheme_user", "invalid_password");
+        for (int i = 0; i < 2; ++i) {
+            TestUtil.given().header(FORWARDED_FOR_HEADER, ip).header(AUTHORIZATION_HEADER, "Basic " + credentials)
+                    .when().get("/api/v1/users").then().statusCode(401);
+        }
+
+        final var response = TestUtil.given().header(FORWARDED_FOR_HEADER, ip)
+                .header(AUTHORIZATION_HEADER, "basic " + credentials).when().get("/api/v1/users").then();
+        assertRateLimitResponse(response, "Too many invalid authentication attempts");
+    }
+
+    /**
+     * Quarkus finds the Basic header behind another one, which the filter does not parse. The failures must still be
+     * counted for the client's address, not in a bucket that all addresses share.
+     */
+    @Test
+    void testAuthFailuresBehindAnotherHeaderDoNotBlockOtherAddresses() {
+        for (int i = 0; i < 2; ++i) {
+            TestUtil.given().header(FORWARDED_FOR_HEADER, "198.51.100.24").header(AUTHORIZATION_HEADER, "Bearer token")
+                    .header(AUTHORIZATION_HEADER, "Basic " + encode(TestUtil.GUEST_USERNAME, "invalid_password")).when()
+                    .get("/api/v1/users/me").then().statusCode(401);
+        }
+
+        TestUtil.given().header(FORWARDED_FOR_HEADER, "198.51.100.25").header(AUTHORIZATION_HEADER, "Bearer token")
+                .header(AUTHORIZATION_HEADER, "Basic " + encode(TestUtil.GUEST_USERNAME, TestUtil.GUEST_PASSWORD))
+                .when().get("/api/v1/users/me").then().statusCode(200);
+    }
+
     @Test
     void testInvalidBasicAuthAttemptsAreThrottledByRealIp() {
         final String ip = "198.51.100.15";
@@ -173,6 +225,10 @@ class RateLimitFilterTest {
 
         TestUtil.given().header(FORWARDED_FOR_HEADER, "198.51.100.16, 10.0.0.1").auth().preemptive()
                 .basic("multi_user", "invalid_password").when().get("/api/v1/users").then().statusCode(429);
+    }
+
+    private static String encode(final String username, final String password) {
+        return Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
     }
 
     private static void assertRateLimit(@Nullable final String ip, final String path, final String method,

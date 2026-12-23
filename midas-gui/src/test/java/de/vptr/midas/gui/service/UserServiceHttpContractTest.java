@@ -103,8 +103,7 @@ class UserServiceHttpContractTest extends AbstractHttpContractTest {
     }
 
     static Stream<Arguments> notFoundCalls() {
-        return Stream.of(Arguments.of("PUT", USER_PATH, call(s -> s.updateUser(existingUser()))),
-                Arguments.of("PATCH", USER_PATH, call(s -> s.updateUserPassword(existingUser()))),
+        return Stream.of(Arguments.of("PATCH", USER_PATH, call(s -> s.updateUser(existingUser()))),
                 Arguments.of("DELETE", USER_PATH, call(s -> s.deleteUser(USER_ID))));
     }
 
@@ -133,23 +132,28 @@ class UserServiceHttpContractTest extends AbstractHttpContractTest {
     }
 
     @Test
-    void updateUser_putsUserToItsId_on200() {
-        StubBackend.stub("PUT", USER_PATH, 200, USER_JSON);
+    void updateUser_patchesUserAtItsId_on200() {
+        StubBackend.stub("PATCH", USER_PATH, 200, USER_JSON);
 
         final var updated = this.userService.updateUser(existingUser());
 
         assertThat(updated.getEmail()).isEqualTo("alice@example.com");
-        assertThat(sent("PUT", USER_PATH).body()).contains("\"username\":\"alice\"");
+        assertThat(sent("PATCH", USER_PATH).body()).contains("\"username\":\"alice\"")
+                .contains("\"password\":\"N3w#Secret\"");
     }
 
+    /** A flag sent as false would deactivate the user, or unban a banned one. */
     @Test
-    void updateUserPassword_patchesUserWithNewPassword_on200() {
+    void updateUser_sendsNoUnsetFlags_withPasswordOnly() {
         StubBackend.stub("PATCH", USER_PATH, 200, USER_JSON);
+        final var user = new UserDto();
+        user.setPublicId(USER_ID);
+        user.setPassword("N3w#Secret");
 
-        final var updated = this.userService.updateUserPassword(existingUser());
+        this.userService.updateUser(user);
 
-        assertThat(updated.getUsername()).isEqualTo("alice");
-        assertThat(sent("PATCH", USER_PATH).body()).contains("\"password\":\"N3w#Secret\"");
+        assertThat(sent("PATCH", USER_PATH).body()).contains("\"password\":\"N3w#Secret\"")
+                .doesNotContain("\"banned\":false", "\"activated\":false");
     }
 
     @Test
@@ -163,7 +167,7 @@ class UserServiceHttpContractTest extends AbstractHttpContractTest {
 
     @Test
     void updateUser_reportsBackendMessageWithPrefix_on422() {
-        StubBackend.stub("PUT", USER_PATH, 422, USERNAME_TAKEN);
+        StubBackend.stub("PATCH", USER_PATH, 422, USERNAME_TAKEN);
 
         assertThatThrownBy(() -> this.userService.updateUser(existingUser())).isInstanceOf(ServiceException.class)
                 .hasMessage("Failed to update user: Username already taken");

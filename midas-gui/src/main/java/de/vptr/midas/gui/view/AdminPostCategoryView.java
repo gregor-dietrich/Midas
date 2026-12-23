@@ -56,7 +56,7 @@ public class AdminPostCategoryView extends AbstractPostCategoryBaseView {
         final var buttonLayout = this.createButtonLayout();
         this.createTreeGridColumns();
         this.categoryDialog = new AdminPostCategoryDialog(this.categoryService, this::loadCategoriesAsync,
-                () -> this.getUI().ifPresent(ui -> ui.navigate(LoginView.class)));
+                this.getAuthFailureRunnable());
 
         this.add(header, searchLayout, buttonLayout, Objects.requireNonNull(this.treeGrid));
     }

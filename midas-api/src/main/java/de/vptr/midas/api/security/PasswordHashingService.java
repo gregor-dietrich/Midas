@@ -41,7 +41,8 @@ public class PasswordHashingService {
      * @return true if the password matches, false otherwise
      */
     public boolean verifyPassword(@Nullable final String password, @Nullable final String hash) {
-        if (password == null || hash == null || password.isEmpty() || hash.isEmpty()) {
+        // An empty password costs a bcrypt run too: a fast answer would tell an active account from an unknown one
+        if (password == null || hash == null || hash.isEmpty()) {
             return false;
         }
         try {

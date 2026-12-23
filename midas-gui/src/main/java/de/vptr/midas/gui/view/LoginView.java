@@ -31,6 +31,9 @@ import de.vptr.midas.gui.util.UiAsyncExecutor;
 @PageTitle("Midas - Login")
 public class LoginView extends VerticalLayout implements BeforeEnterObserver {
 
+    /** Query parameter that shows why someone who renamed their own account has to sign in again. */
+    public static final String RENAMED_PARAMETER = "renamed";
+
     private static final Logger LOG = Logger.getLogger(LoginView.class);
 
     @Inject
@@ -54,6 +57,9 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         if (!this.initialized) {
             this.buildUi();
             this.initialized = true;
+        }
+        if (event.getLocation().getQueryParameters().getParameters().containsKey(RENAMED_PARAMETER)) {
+            NotificationUtil.showWarning("Username changed. Please sign in again.");
         }
     }
 

@@ -7,6 +7,7 @@ import static de.vptr.midas.api.util.TestDataBuilder.createMalformedJson;
 import static de.vptr.midas.api.util.TestDataBuilder.createUniqueUserJson;
 import static de.vptr.midas.api.util.TestDataBuilder.createUniqueUserUpdateJson;
 import static de.vptr.midas.api.util.TestDataBuilder.createUserJson;
+import static de.vptr.midas.api.util.TestDataBuilder.createUserUpdateJson;
 import static de.vptr.midas.api.util.TestUtil.authenticatedGuestJsonRequest;
 import static de.vptr.midas.api.util.TestUtil.authenticatedGuestRequest;
 import static de.vptr.midas.api.util.TestUtil.authenticatedJsonRequest;
@@ -27,11 +28,14 @@ import static de.vptr.midas.api.util.TestUtil.testUnauthorizedPost;
 import static de.vptr.midas.api.util.TestUtil.testUnauthorizedPut;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.hamcrest.Matchers.nullValue;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import de.vptr.midas.api.entity.UserEntity;
 import de.vptr.midas.api.service.AdministratorGuard;
@@ -47,6 +51,16 @@ class UserResourceTest {
     private static final String ENDPOINT_URL = "/api/v1/users";
     private static final String ADMIN_ID = "01AN4Z07BY79KA1307SR9X4MV7";
     private static final String GUEST_RANK_ID = "01AN4Z07BY79KA1307SR9X4MV5";
+    private static final String PASSWORD = "ValidPass123!";
+    private static final String USERNAME_MESSAGE =
+            "Username may contain only the letters a-z, digits, '.', '_' and '-'";
+
+    /** Creates an activated user who can sign in with {@link #PASSWORD}, and returns the publicId. */
+    private static String createActivatedUser(final String username) {
+        return testAuthorizedPostWithCreation(ENDPOINT_URL,
+                createUserJson(username, username + "@example.com", PASSWORD).replace("}", ",\"activated\":true}"))
+                .extract().path("publicId");
+    }
 
     @Test
     void testGetAllUsers_unauthorized() {
@@ -120,12 +134,69 @@ class UserResourceTest {
                 .body("message", containsString("between 8 and 72 characters"));
     }
 
-    /** Basic Auth splits the credentials at the first colon, so a username with one could never log in (#55). */
+    /** Only creating a user requires a password; a PUT without one keeps the current password. */
     @Test
-    void testCreateUser_rejectsColonInUsername() {
+    void testCreateUser_requiresPassword() {
         testAuthorizedPostWithValidationError(ENDPOINT_URL,
-                createUserJson("colon:user", "colonuser@example.com", "Password123!"))
-                .body("message", containsString("Username must not contain ':'"));
+                createUserUpdateJson(generateUniqueUsername("nopassword"), generateUniqueEmail("nopassword")))
+                .body("message", equalTo("Password is required"));
+        testAuthorizedPostWithValidationError(ENDPOINT_URL,
+                createUserJson(generateUniqueUsername("nopassword"), generateUniqueEmail("nopassword"), ""))
+                .body("message", containsString("Password is required"));
+    }
+
+    /**
+     * Only ASCII letters, digits, '.', '_' and '-': no colon, at which Basic Auth splits the credentials (#55), and no
+     * lookalike letter of another script or invisible character (#82).
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "colon:user", "größe", "blank\u3164name", "trailing " }) // U+3164: Hangul filler
+    void testRefusedUsername(final String username) {
+        final String body = createUserJson(username, generateUniqueEmail("refused"), PASSWORD);
+        testAuthorizedPostWithValidationError(ENDPOINT_URL, body).body("message", equalTo(USERNAME_MESSAGE));
+        final String user = ENDPOINT_URL + "/" + createActivatedUser(generateUniqueUsername("refused"));
+        for (final String method : List.of("PUT", "PATCH")) {
+            authenticatedJsonRequest().body(body).when().request(method, user).then().statusCode(422).body("message",
+                    equalTo(USERNAME_MESSAGE));
+        }
+    }
+
+    @Test
+    void testUsernameCaseIsIgnored() {
+        final String username = generateUniqueUsername("MixedCase");
+        final String stored = username.toLowerCase(Locale.ROOT);
+        final String userId = createActivatedUser(username);
+        testAuthorizedGetWithExistingResource(ENDPOINT_URL + "/" + userId).body("username", equalTo(stored));
+
+        // Another spelling is the same name: taken for others
+        testAuthorizedPostWithValidationError(ENDPOINT_URL,
+                createUserJson(stored, generateUniqueEmail("mixedcase"), PASSWORD))
+                .body("message", containsString("already taken"));
+        final String other = createActivatedUser(generateUniqueUsername("other"));
+        final String clash = createUserJson(username, generateUniqueEmail("mixedcase"), PASSWORD);
+        for (final String method : List.of("PUT", "PATCH")) {
+            authenticatedJsonRequest().body(clash).when().request(method, ENDPOINT_URL + "/" + other).then()
+                    .statusCode(422).body("message", containsString("already exists"));
+        }
+
+        // Sign-in and lookup accept any spelling
+        final String upperCase = username.toUpperCase(Locale.ROOT);
+        authenticatedJsonRequest(upperCase, PASSWORD).when().get(ENDPOINT_URL + "/me").then().statusCode(200)
+                .body("username", equalTo(stored));
+        testAuthorizedGetWithExistingResource(ENDPOINT_URL + "/username/" + upperCase).body("publicId",
+                equalTo(userId));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "PUT", "PATCH" })
+    void testChangedUsernameIsStoredInLowerCase(final String method) {
+        final String user = ENDPOINT_URL + "/" + createActivatedUser(generateUniqueUsername("rename"));
+        final String username = generateUniqueUsername("Renamed");
+        for (final String spelling : List.of(username, username.toUpperCase(Locale.ROOT))) {
+            authenticatedJsonRequest().body(createUserUpdateJson(spelling, generateUniqueEmail("rename"))).when()
+                    .request(method, user).then().statusCode(200)
+                    .body("username", equalTo(username.toLowerCase(Locale.ROOT)));
+        }
     }
 
     @Test
@@ -271,7 +342,7 @@ class UserResourceTest {
     @Test
     void testGetUserByEmail_authorizedWithExistingEmail() {
         final String email = "findme_" + TestUtil.generateUniqueSuffix() + "@example.com";
-        final String jsonBody = createUserJson("findme_" + TestUtil.generateUniqueSuffix(), email, "ValidPass123!");
+        final String jsonBody = createUserJson("findme_" + TestUtil.generateUniqueSuffix(), email, PASSWORD);
         authenticatedJsonRequest().body(jsonBody).when().post(ENDPOINT_URL).then().statusCode(201);
 
         testAuthorizedGetWithExistingResource(ENDPOINT_URL + "/email?email=" + email);
@@ -293,13 +364,40 @@ class UserResourceTest {
                 .statusCode(422).body("message", containsString("between 8 and 72 characters"));
     }
 
+    /** A patch is not validated as a whole, but an email in it must still meet the rules (#81). */
     @Test
-    void testUpdateUser_rejectsColonInUsername() {
-        final String userId = authenticatedJsonRequest().body(createUniqueUserJson()).when().post(ENDPOINT_URL).then()
-                .statusCode(201).extract().path("publicId");
-        authenticatedJsonRequest().body(createUserJson("colon:user", "colonput@example.com", "Password123!")).when()
-                .put(ENDPOINT_URL + "/" + userId).then().statusCode(422)
-                .body("message", containsString("Username must not contain ':'"));
+    void testPatchUser_validatesEmail() {
+        final String username = generateUniqueUsername("patchemail");
+        final String user = ENDPOINT_URL + "/" + createActivatedUser(username);
+        // 256 characters, and well-formed but for its length
+        final String tooLong = "a".repeat(20) + "@" + ("b".repeat(55) + ".").repeat(4) + "example.com";
+        authenticatedJsonRequest().body("{\"email\":\"" + tooLong + "\"}").when().patch(user).then().statusCode(422)
+                .body("message", equalTo("Email must not exceed 255 characters"));
+        authenticatedJsonRequest().body("{\"email\":\"not-an-email\"}").when().patch(user).then().statusCode(422)
+                .body("message", equalTo("Email must be valid"));
+        testAuthorizedGetWithExistingResource(user).body("email", equalTo(username + "@example.com"));
+
+        authenticatedJsonRequest().body("{\"email\":\"\"}").when().patch(user).then().statusCode(200).body("email",
+                nullValue());
+    }
+
+    /** A PUT without a password keeps the current one; a password in it must still meet the rules. */
+    @Test
+    void testUpdateUser_withoutPasswordKeepsIt() {
+        final String username = generateUniqueUsername("keep");
+        final String user = ENDPOINT_URL + "/" + createActivatedUser(username);
+        final String email = generateUniqueEmail("keep");
+        final String omitted = createUserUpdateJson(username, email).replace("}", ",\"activated\":true}");
+        for (final String body : List.of(omitted, omitted.replace("}", ",\"password\":null}"))) {
+            authenticatedJsonRequest().body(body).when().put(user).then().statusCode(200).body("email", equalTo(email));
+            authenticatedJsonRequest(username, PASSWORD).when().get(ENDPOINT_URL + "/me").then().statusCode(200);
+        }
+
+        for (final String password : List.of("", "weakpassword")) {
+            authenticatedJsonRequest().body(createUserJson(username, email, password)).when().put(user).then()
+                    .statusCode(422).body("message", containsString("Password must"));
+        }
+        authenticatedJsonRequest(username, PASSWORD).when().get(ENDPOINT_URL + "/me").then().statusCode(200);
     }
 
     /** A patch is not validated as a whole, but a username in it must still meet the rules (#55). */
@@ -307,8 +405,6 @@ class UserResourceTest {
     void testPatchUser_validatesUsername() {
         final String userId = authenticatedJsonRequest().body(createUniqueUserJson()).when().post(ENDPOINT_URL).then()
                 .statusCode(201).extract().path("publicId");
-        authenticatedJsonRequest().body("{\"username\":\"colon:user\"}").when().patch(ENDPOINT_URL + "/" + userId)
-                .then().statusCode(422).body("message", containsString("Username must not contain ':'"));
         authenticatedJsonRequest().body("{\"username\":\"ab\"}").when().patch(ENDPOINT_URL + "/" + userId).then()
                 .statusCode(422).body("message", containsString("between 3 and 50 characters"));
         authenticatedJsonRequest().body("{\"username\":\"   \"}").when().patch(ENDPOINT_URL + "/" + userId).then()
@@ -319,25 +415,20 @@ class UserResourceTest {
     void testChangePassword_authorized() {
         // Create a temporary user to avoid breaking admin auth for other tests
         final String username = generateUniqueUsername("pwchange");
-        final String password = "ValidPass123!";
-        authenticatedJsonRequest().body(createUserJson(username, generateUniqueEmail("pwchange"), password).replace("}",
-                ",\"activated\":true}")).when().post(ENDPOINT_URL).then().statusCode(201);
+        createActivatedUser(username);
 
-        final String jsonBody = "{\"currentPassword\":\"" + password + "\",\"newPassword\":\"NewPass456!\"}";
-        TestUtil.given().auth().preemptive().basic(username, password).contentType("application/json").body(jsonBody)
+        final String jsonBody = "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"NewPass456!\"}";
+        TestUtil.given().auth().preemptive().basic(username, PASSWORD).contentType("application/json").body(jsonBody)
                 .when().post(ENDPOINT_URL + "/me/password").then().statusCode(200);
     }
 
     @Test
     void testChangePassword_wrongCurrentPassword_isNotAuthFailure() {
         final String username = generateUniqueUsername("pwwrong");
-        final String password = "ValidPass123!";
-        authenticatedJsonRequest().body(
-                createUserJson(username, generateUniqueEmail("pwwrong"), password).replace("}", ",\"activated\":true}"))
-                .when().post(ENDPOINT_URL).then().statusCode(201);
+        createActivatedUser(username);
 
         final String jsonBody = "{\"currentPassword\":\"WrongPass789!\",\"newPassword\":\"NewPass456!\"}";
-        TestUtil.given().auth().preemptive().basic(username, password).contentType("application/json").body(jsonBody)
+        TestUtil.given().auth().preemptive().basic(username, PASSWORD).contentType("application/json").body(jsonBody)
                 .when().post(ENDPOINT_URL + "/me/password").then().statusCode(422)
                 .body("message", equalTo("Invalid current password"));
     }
@@ -348,25 +439,13 @@ class UserResourceTest {
     }
 
     @Test
-    void testCreateUser_stripsProtectedFields() {
-        final String email = generateUniqueEmail("strip");
-        final String jsonBody = createUserJson(generateUniqueUsername("strip"), email, "ValidPass123!").replace("}",
-                ",\"activationKey\":\"secret\",\"lastIp\":\"1.2.3.4\"}");
-        authenticatedJsonRequest().body(jsonBody).when().post(ENDPOINT_URL).then().statusCode(201);
-
-        final var userBody = authenticatedRequest().when().get(ENDPOINT_URL + "/email?email=" + email).then()
-                .statusCode(200).extract().asString();
-        assertFalse(userBody.contains("secret"));
-    }
-
-    @Test
     void testUpdateUser_enforcesFieldPermissions() {
         final String userId = authenticatedJsonRequest().body(createUniqueUserJson()).when().post(ENDPOINT_URL).then()
                 .statusCode(201).extract().path("publicId");
 
         // 1. Admin can update everything; the Guest rank keeps the user below the limited editor's ceiling
         final String updateJson = createUniqueUserUpdateJson().replace("}",
-                ",\"password\":\"ValidPass123!\",\"rankPublicId\":\"" + GUEST_RANK_ID + "\",\"banned\":true}");
+                ",\"password\":\"" + PASSWORD + "\",\"rankPublicId\":\"" + GUEST_RANK_ID + "\",\"banned\":true}");
         authenticatedJsonRequest().body(updateJson).when().put(ENDPOINT_URL + "/" + userId).then().statusCode(200)
                 .body("rankPublicId", equalTo(GUEST_RANK_ID)).body("banned", equalTo(true));
 
@@ -374,26 +453,25 @@ class UserResourceTest {
         final String rankId = authenticatedJsonRequest().body("{\"name\":\"Limited Editor\",\"userEdit\":true}").when()
                 .post("/api/v1/user-ranks").then().statusCode(201).extract().path("publicId");
         final String username = generateUniqueUsername("editor");
-        final String password = "ValidPass123!";
         authenticatedJsonRequest()
-                .body(createUserJson(username, generateUniqueEmail("editor"), password).replace("}",
+                .body(createUserJson(username, generateUniqueEmail("editor"), PASSWORD).replace("}",
                         ",\"rankPublicId\":\"" + rankId + "\",\"activated\":true}"))
                 .when().post(ENDPOINT_URL).then().statusCode(201);
 
         // Try updating protected fields as limited editor
-        final String limitedUpdateJson = "{\"username\":\"" + username + "-mod\",\"password\":\"" + password
+        final String limitedUpdateJson = "{\"username\":\"" + username + "-mod\",\"password\":\"" + PASSWORD
                 + "\",\"rankPublicId\":\"01AN4Z07BY79KA1307SR9X4MV3\",\"banned\":false}";
-        TestUtil.given().auth().preemptive().basic(username, password).contentType("application/json")
+        TestUtil.given().auth().preemptive().basic(username, PASSWORD).contentType("application/json")
                 .body(limitedUpdateJson).when().put(ENDPOINT_URL + "/" + userId).then().statusCode(200)
                 // Still banned/rank from previous admin update
                 .body("rankPublicId", equalTo(GUEST_RANK_ID)).body("banned", equalTo(true));
-        TestUtil.authenticatedJsonRequest(username, password)
+        TestUtil.authenticatedJsonRequest(username, PASSWORD)
                 .body("{\"rankPublicId\":\"01AN4Z07BY79KA1307SR9X4MV3\",\"banned\":false}").when()
                 .patch(ENDPOINT_URL + "/" + userId).then().statusCode(200).body("rankPublicId", equalTo(GUEST_RANK_ID))
                 .body("banned", equalTo(true));
 
         // 3. The limited editor cannot replace a user whose rank holds permissions its own rank lacks
-        TestUtil.authenticatedJsonRequest(username, password).body(limitedUpdateJson).when()
+        TestUtil.authenticatedJsonRequest(username, PASSWORD).body(limitedUpdateJson).when()
                 .put(ENDPOINT_URL + "/" + ADMIN_ID).then().statusCode(403)
                 .body("message", equalTo(PrivilegeCeiling.MANAGE_USER_MESSAGE));
     }

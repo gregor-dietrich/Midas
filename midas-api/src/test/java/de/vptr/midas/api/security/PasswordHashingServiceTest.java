@@ -70,6 +70,12 @@ class PasswordHashingServiceTest {
         assertFalse(this.passwordHashingService.verifyPassword("", hashedPassword));
     }
 
+    /** No account can have an empty password; the match only shows that bcrypt runs, so the answer takes as long. */
+    @Test
+    void testVerifyPassword_runsBcryptForEmptyPassword() {
+        assertTrue(this.passwordHashingService.verifyPassword("", this.passwordHashingService.hashPassword("")));
+    }
+
     @Test
     void testVerifyPassword_emptyHash() {
         assertFalse(this.passwordHashingService.verifyPassword(this.testPassword, ""));

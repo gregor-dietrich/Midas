@@ -62,14 +62,6 @@ public class UserEntity extends BaseEntity {
     @Column(nullable = false)
     public boolean activated;
 
-    @Column(name = "activation_key")
-    @Nullable
-    public String activationKey;
-
-    @Column(name = "last_ip", length = 45)
-    @Nullable
-    public String lastIp;
-
     @Generated(event = EventType.INSERT)
     @Nullable
     public LocalDateTime created;

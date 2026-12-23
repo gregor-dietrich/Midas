@@ -245,8 +245,4 @@ public abstract class AbstractAdminEntityView<T> extends AbstractAsyncDataView i
             MidasErrorHandler.handleInUiContext(throwable);
         });
     }
-
-    protected Runnable getAuthFailureRunnable() {
-        return () -> this.getUI().ifPresent(ui -> ui.navigate(LoginView.class));
-    }
 }

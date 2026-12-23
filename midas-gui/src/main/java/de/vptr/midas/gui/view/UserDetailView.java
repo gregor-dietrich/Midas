@@ -92,9 +92,9 @@ public class UserDetailView extends AbstractDetailViewBase<UserResponseDto> {
 
         this.add(titleHeader, memberSince);
 
-        if (this.isCurrentUser(user)) {
-            final var changePasswordButton =
-                    new Button("Change Password", ignore -> new ChangePasswordDialog(this.userService).open());
+        if (this.authService.isCurrentUser(user.getUsername())) {
+            final var changePasswordButton = new Button("Change Password",
+                    ignore -> new ChangePasswordDialog(this.userService, this.getAuthFailureRunnable()).open());
             changePasswordButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
             this.add(changePasswordButton);
         }
@@ -102,11 +102,6 @@ public class UserDetailView extends AbstractDetailViewBase<UserResponseDto> {
         this.add(activityHeader, statsLayout, groupsHeader, Objects.requireNonNull(this.groupsGrid));
 
         this.loadGroupsAsync(Objects.requireNonNull(user.getPublicId()));
-    }
-
-    private boolean isCurrentUser(final UserResponseDto user) {
-        final var currentUsername = this.authService.getUsername();
-        return currentUsername != null && currentUsername.equals(user.getUsername());
     }
 
     private void createGroupsGrid() {

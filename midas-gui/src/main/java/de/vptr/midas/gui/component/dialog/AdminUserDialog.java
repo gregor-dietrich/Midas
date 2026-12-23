@@ -9,6 +9,7 @@ import jakarta.annotation.Nullable;
 import org.jboss.logging.Logger;
 import org.vaadin.lineawesome.LineAwesomeIcon;
 
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -23,15 +24,19 @@ import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
+import com.vaadin.flow.data.validator.RegexpValidator;
 import com.vaadin.flow.data.validator.StringLengthValidator;
+import com.vaadin.flow.router.QueryParameters;
 
 import de.vptr.midas.gui.dto.UserDto;
 import de.vptr.midas.gui.dto.UserRankResponseDto;
 import de.vptr.midas.gui.dto.UserResponseDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
+import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
+import de.vptr.midas.gui.view.LoginView;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 /**
@@ -45,6 +50,8 @@ public class AdminUserDialog extends FormDialog {
     private static final Logger LOG = Logger.getLogger(AdminUserDialog.class);
     private static final int MIN_PASSWORD_LENGTH = 8;
     private static final int MAX_PASSWORD_LENGTH = 72;
+    /** The API's username pattern (UserDto). The API also stores the name in lower case. */
+    private static final String USERNAME_PATTERN = "^[a-zA-Z0-9._-]*$";
     /** The API's password pattern (UserDto): a digit, a lowercase and an uppercase letter, and a special character. */
     private static final Pattern PASSWORD_PATTERN =
             Pattern.compile("^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!]).*$");
@@ -52,6 +59,7 @@ public class AdminUserDialog extends FormDialog {
             + " characters with a digit, a lowercase and an uppercase letter, and one of @#$%^&+=!";
 
     private final transient UserService userService;
+    private final transient AuthService authService;
     private final Runnable onSave;
     private final Runnable onAuthFailure;
 
@@ -60,11 +68,15 @@ public class AdminUserDialog extends FormDialog {
     private Binder<UserDto> binder;
     @Nullable
     private transient UserDto currentUser;
+    @Nullable
+    private transient UserResponseDto openedUser;
 
     /** Initializes AdminUserDialog. */
-    public AdminUserDialog(final UserService userService, final Runnable onSave, final Runnable onAuthFailure) {
+    public AdminUserDialog(final UserService userService, final AuthService authService, final Runnable onSave,
+            final Runnable onAuthFailure) {
         super();
         this.userService = userService;
+        this.authService = authService;
         this.onSave = onSave;
         this.onAuthFailure = onAuthFailure;
         this.passwordDialog = new FormDialog();
@@ -73,6 +85,7 @@ public class AdminUserDialog extends FormDialog {
     /** Opens the dialog. */
     public void open(@Nullable final UserResponseDto user, @Nullable final List<UserRankResponseDto> availableRanks) {
         this.removeAll();
+        this.openedUser = user;
         this.currentUser = user != null ? UserDto.from(user) : new UserDto();
         final var b = new Binder<>(UserDto.class);
         this.binder = b;
@@ -94,6 +107,9 @@ public class AdminUserDialog extends FormDialog {
 
         final var emailField = new EmailField("Email");
         emailField.setMaxLength(255);
+        // The field's own pattern is narrower than the API's @Email, which has the last word
+        emailField.setPattern("^\\S+@\\S+$");
+        emailField.setI18n(new EmailField.EmailFieldI18n().setPatternErrorMessage("Email must be valid or empty"));
 
         form.add(usernameField, emailField);
 
@@ -161,7 +177,14 @@ public class AdminUserDialog extends FormDialog {
 
         final var passwordButton = new Button("Change Password");
         passwordButton.setPrefixComponent(LineAwesomeIcon.LOCK_SOLID.create());
-        passwordButton.addClickListener(e -> this.openPasswordDialog(user));
+        passwordButton.addClickListener(e -> {
+            // The API changes one's own password only with the current one, which the other dialog asks for
+            if (this.authService.isCurrentUser(user.getUsername())) {
+                new ChangePasswordDialog(this.userService, this.onAuthFailure).open();
+            } else {
+                this.openPasswordDialog(user);
+            }
+        });
 
         passwordLayout.add(passwordLabel, passwordButton);
         form.add(passwordLayout);
@@ -172,16 +195,11 @@ public class AdminUserDialog extends FormDialog {
             final Checkbox bannedField, @Nullable final List<UserRankResponseDto> availableRanks) {
         b.forField(usernameField).asRequired("Username is required")
                 .withValidator(new StringLengthValidator("Username must be between 3 and 50 characters", 3, 50))
-                .withValidator(username -> !username.contains(":"), "Username must not contain ':'")
+                .withValidator(new RegexpValidator(
+                        "Username may contain only the letters a-z, digits, '.', '_' and '-'", USERNAME_PATTERN))
                 .bind(UserDto::getUsername, UserDto::setUsername);
 
-        b.forField(emailField).withValidator(email -> {
-            if (email == null || email.trim().isEmpty()) {
-                return true;
-            }
-            return email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
-        }, "Email must be valid or empty").bind(UserDto::getEmail,
-                (u, value) -> u.setEmail((value == null || value.trim().isEmpty()) ? null : value.trim()));
+        b.forField(emailField).bind(UserDto::getEmail, UserDto::setEmail);
 
         b.bind(activatedField, u -> Boolean.TRUE.equals(u.isActivated()), UserDto::setActivated);
         b.bind(bannedField, u -> Boolean.TRUE.equals(u.isBanned()), UserDto::setBanned);
@@ -266,7 +284,7 @@ public class AdminUserDialog extends FormDialog {
             passwordUpdateDto.setPublicId(userId);
             passwordUpdateDto.setPassword(newPassword);
 
-            this.userService.updateUserPassword(passwordUpdateDto);
+            this.userService.updateUser(passwordUpdateDto);
             NotificationUtil.showSuccess("Password changed successfully");
             this.passwordDialog.close();
 
@@ -292,7 +310,18 @@ public class AdminUserDialog extends FormDialog {
                 this.userService.createUser(u);
                 NotificationUtil.showSuccess("User created successfully");
             } else {
-                this.userService.updateUser(u);
+                final var original = Objects.requireNonNull(this.openedUser);
+                final var updated = this.userService.updateUser(changes(original, u));
+                // The session still sends the old name, so the next request would be refused as expired
+                if (this.authService.isCurrentUser(original.getUsername())
+                        && !Objects.equals(original.getUsername(), updated.getUsername())) {
+                    this.close();
+                    this.authService.logout();
+                    // Ending the session reloads the page, which drops a notification, so the login page shows it
+                    UI.getCurrentOrThrow().navigate(LoginView.class,
+                            QueryParameters.of(LoginView.RENAMED_PARAMETER, ""));
+                    return;
+                }
                 NotificationUtil.showSuccess("User updated successfully");
             }
 
@@ -310,6 +339,24 @@ public class AdminUserDialog extends FormDialog {
             LOG.error("Unexpected error saving user", e);
             NotificationUtil.showError("Unexpected error occurred");
         }
+    }
+
+    /** Only what differs from the opened row, which may be old: sending all of it would undo a concurrent change. */
+    private static UserDto changes(final UserResponseDto original, final UserDto edited) {
+        final var dto = new UserDto();
+        dto.setPublicId(edited.getPublicId());
+        dto.setUsername(changed(original.getUsername(), edited.getUsername()));
+        // null means unchanged, so a cleared email goes as ""
+        dto.setEmail(changed(Objects.toString(original.getEmail(), ""), edited.getEmail()));
+        dto.setRankPublicId(changed(original.getRankPublicId(), edited.getRankPublicId()));
+        dto.setBanned(changed(Boolean.TRUE.equals(original.getBanned()), edited.isBanned()));
+        dto.setActivated(changed(Boolean.TRUE.equals(original.getActivated()), edited.isActivated()));
+        return dto;
+    }
+
+    @Nullable
+    private static <T> T changed(@Nullable final T before, @Nullable final T after) {
+        return Objects.equals(before, after) ? null : after;
     }
 
     private boolean isValidPassword(@Nullable final String password) {

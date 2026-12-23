@@ -68,20 +68,12 @@ public class UserService {
                 "Failed to create user");
     }
 
-    /** Updates the user. */
+    /** Changes the fields of the user that are set, and leaves the others as they are. */
     public UserResponseDto updateUser(final UserDto user) {
         final var userId = Objects.requireNonNull(user.getPublicId(), "User ID must not be null for update");
         LOG.debugf("Updating user: %s", LogSanitizer.sanitize(userId));
-        return ServiceHelper.execute(() -> this.userClient.updateUser(userId, user), this.authService, LOG,
-                "updating user " + userId, "Failed to update user");
-    }
-
-    /** Updates the user password. */
-    public UserResponseDto updateUserPassword(final UserDto user) {
-        final var userId = Objects.requireNonNull(user.getPublicId(), "User ID must not be null for password update");
-        LOG.debugf("Updating password for user: %s", LogSanitizer.sanitize(userId));
         return ServiceHelper.execute(() -> this.userClient.patchUser(userId, user), this.authService, LOG,
-                "updating user password " + userId, "Failed to update user password");
+                "updating user " + userId, "Failed to update user");
     }
 
     /** Handles the delete user operation. */

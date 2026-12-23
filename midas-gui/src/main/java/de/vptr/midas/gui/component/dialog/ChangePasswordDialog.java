@@ -10,6 +10,7 @@ import com.vaadin.flow.data.binder.ValidationResult;
 import com.vaadin.flow.data.validator.StringLengthValidator;
 
 import de.vptr.midas.gui.dto.PasswordChangeDto;
+import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -20,6 +21,7 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 public class ChangePasswordDialog extends FormDialog {
 
     private final transient UserService userService;
+    private final Runnable onAuthFailure;
     private final Binder<PasswordChangeDto> binder = new Binder<>(PasswordChangeDto.class);
 
     private final PasswordField currentPasswordField = new PasswordField("Current Password");
@@ -31,11 +33,14 @@ public class ChangePasswordDialog extends FormDialog {
      *
      * @param userService
      *            the user service
+     * @param onAuthFailure
+     *            run when the session has expired
      */
     @SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "Services are singleton beans")
-    public ChangePasswordDialog(final UserService userService) {
+    public ChangePasswordDialog(final UserService userService, final Runnable onAuthFailure) {
         super("400px");
         this.userService = userService;
+        this.onAuthFailure = onAuthFailure;
         this.setHeaderTitle("Change Password");
 
         this.initFields();
@@ -95,6 +100,10 @@ public class ChangePasswordDialog extends FormDialog {
                 this.userService.changePassword(dto);
                 NotificationUtil.showSuccess("Password changed successfully");
                 this.close();
+            } catch (final AuthenticationException e) {
+                NotificationUtil.showError("Session expired. Please log in again.");
+                this.close();
+                this.onAuthFailure.run();
             } catch (final Exception e) {
                 NotificationUtil.showError("Failed to change password: " + e.getMessage());
             }

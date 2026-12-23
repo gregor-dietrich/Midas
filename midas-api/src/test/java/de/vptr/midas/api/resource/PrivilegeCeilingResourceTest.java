@@ -4,7 +4,9 @@ import static de.vptr.midas.api.service.PrivilegeCeiling.GRANT_MESSAGE;
 import static de.vptr.midas.api.service.PrivilegeCeiling.MANAGE_RANK_MESSAGE;
 import static de.vptr.midas.api.service.PrivilegeCeiling.MANAGE_USER_MESSAGE;
 import static de.vptr.midas.api.service.UserRankService.DEFAULT_RANK_MESSAGE;
+import static de.vptr.midas.api.service.UserService.OWN_PASSWORD_MESSAGE;
 import static de.vptr.midas.api.util.TestDataBuilder.createUserJson;
+import static de.vptr.midas.api.util.TestDataBuilder.createUserUpdateJson;
 import static de.vptr.midas.api.util.TestUtil.authenticatedJsonRequest;
 import static de.vptr.midas.api.util.TestUtil.authenticatedRequest;
 import static de.vptr.midas.api.util.TestUtil.generateUniqueEmail;
@@ -13,7 +15,12 @@ import static de.vptr.midas.api.util.TestUtil.generateUniqueUsername;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
+import java.util.Locale;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.quarkus.test.junit.QuarkusTest;
 
@@ -24,6 +31,7 @@ import io.quarkus.test.junit.QuarkusTest;
  * and rank changed here is created for the test.
  */
 @QuarkusTest
+@SuppressWarnings("PMD.TooManyMethods")
 class PrivilegeCeilingResourceTest {
 
     private static final String USERS = "/api/v1/users";
@@ -309,6 +317,48 @@ class PrivilegeCeilingResourceTest {
         assertResponse(editor, "POST", USERS + "/me/password",
                 "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"" + NEW_PASSWORD + "\"}", 200);
         authenticatedJsonRequest(editor.username(), NEW_PASSWORD).when().get(USERS + "/me").then().statusCode(200);
+    }
+
+    // The caller's own password, which the caller changes only through POST /users/me/password (#95)
+
+    /**
+     * Everything a PUT replaces, at the account's current values but for the username and email, plus the given fields.
+     */
+    private static String replacementJson(final Account account, final String username, final String moreFields) {
+        return createUserUpdateJson(username, generateUniqueEmail("ceiling")).replace("}",
+                ",\"rankPublicId\":\"" + account.rankId() + "\",\"activated\":true" + moreFields + "}");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "PUT", "PATCH" })
+    void testOwnPasswordIsRefused(final String method) {
+        final Account editor = createEditor();
+        // Neither a rename in the same request nor another spelling at sign-in hides that the account is the caller's
+        for (final String username : List.of(editor.username(), generateUniqueUsername("renamed"))) {
+            final String body = replacementJson(editor, username, ",\"password\":\"" + NEW_PASSWORD + "\"");
+            for (final String signIn : List.of(editor.username(), editor.username().toUpperCase(Locale.ROOT))) {
+                authenticatedJsonRequest(signIn, PASSWORD).body(body).when().request(method, user(editor)).then()
+                        .statusCode(422).body("message", equalTo(OWN_PASSWORD_MESSAGE));
+            }
+            assertUnchanged(editor);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "PUT", "PATCH" })
+    void testOwnAccountWithoutPasswordIsManaged(final String method) {
+        final Account editor = createEditor();
+        assertResponse(editor, method, user(editor), replacementJson(editor, editor.username(), ""), 200);
+        assertUnchanged(editor);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "PUT", "PATCH" })
+    void testPasswordOfOtherUserIsSet(final String method) {
+        final Account target = createAccount(GUEST_RANK_ID);
+        assertResponse(createEditor(), method, user(target),
+                replacementJson(target, target.username(), ",\"password\":\"" + NEW_PASSWORD + "\""), 200);
+        authenticatedJsonRequest(target.username(), NEW_PASSWORD).when().get(USERS + "/me").then().statusCode(200);
     }
 
     @Test

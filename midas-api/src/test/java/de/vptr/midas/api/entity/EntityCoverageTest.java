@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Objects;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 
 import io.quarkus.test.TestTransaction;
@@ -41,6 +43,17 @@ class EntityCoverageTest {
         entity.persistAndFlush();
 
         verifyEqualsHashCode(entity, new UserEntity());
+    }
+
+    /** A mixed-case name could never sign in, yet would count as an account, so the schema refuses it. */
+    @Test
+    @TestTransaction
+    void testUsernameMustBeStoredInLowerCase() {
+        final var update = UserEntity.getEntityManager()
+                .createNativeQuery("UPDATE users SET username = 'Admin' WHERE username = 'admin'");
+
+        final var exception = assertThrows(ConstraintViolationException.class, update::executeUpdate);
+        assertEquals("users_username_check", exception.getConstraintName());
     }
 
     @Test

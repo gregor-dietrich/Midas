@@ -96,12 +96,14 @@ public class UserDto {
         return this.email;
     }
 
-    public boolean isBanned() {
-        return Boolean.TRUE.equals(this.banned);
+    @Nullable
+    public Boolean isBanned() {
+        return this.banned;
     }
 
-    public boolean isActivated() {
-        return Boolean.TRUE.equals(this.activated);
+    @Nullable
+    public Boolean isActivated() {
+        return this.activated;
     }
 
     @Nullable

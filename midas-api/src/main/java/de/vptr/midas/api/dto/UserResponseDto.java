@@ -24,7 +24,6 @@ public class UserResponseDto {
     public Boolean banned;
     @Nullable
     public Boolean activated;
-    // activationKey is sensitive and not exposed in normal responses
     @Nullable
     public LocalDateTime created;
     @Nullable
@@ -52,8 +51,6 @@ public class UserResponseDto {
             this.rankName = entity.rank != null ? entity.rank.name : null;
             this.banned = entity.banned;
             this.activated = entity.activated;
-            // activationKey is not exposed for security
-            // lastIp is PII and not exposed in responses
             this.created = entity.created;
             this.lastLogin = entity.lastLogin;
             this.postsCount = postsCount;

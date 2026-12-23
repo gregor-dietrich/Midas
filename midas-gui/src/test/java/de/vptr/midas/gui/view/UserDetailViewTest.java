@@ -62,7 +62,7 @@ class UserDetailViewTest extends AbstractUiTestBase {
     }
 
     private List<Button> getChangePasswordButtons(final UserResponseDto user, final String currentUsername) {
-        when(this.authService.getUsername()).thenReturn(currentUsername);
+        when(this.authService.isCurrentUser("testuser")).thenReturn("testuser".equals(currentUsername));
         lenient().when(this.userGroupService.getGroupsByUser("1")).thenReturn(Collections.emptyList());
 
         this.view.renderEntity(user);

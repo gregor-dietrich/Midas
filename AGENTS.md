@@ -329,7 +329,9 @@ commit and run both again, until a final pass succeeds.
   - Two deliberate exceptions: self-service on one's own account
     (`/users/me/password`) is not checked, and creating a user at the configured
     default rank skips the grant check (so `user:add` alone can still create
-    users).
+    users). PUT and PATCH refuse the caller's own password with 422, so callers
+    change it only through `/users/me/password`, which asks for the current one
+    (#95). Another `user:edit` holder within the ceiling can still set it (#99).
   - The overloads without a caller apply no ceiling and are for bootstrap and
     tests only; resources always pass the caller.
   - The same snapshot decides a user change's role-gated fields: without
@@ -340,6 +342,12 @@ commit and run both again, until a final pass succeeds.
     never the resource from the SecurityContext, which would judge the caller by
     roles read outside the transaction and, on a change, write a value read
     there back over a concurrent change (#54).
+- **Usernames**: only ASCII letters, digits, `.`, `_` and `-` (`UserDto`),
+  stored in lower case (V1 checks it), so two names that differ only in case are
+  the same user.
+  Every username a client sends, to store it, look it up, sign in or key a
+  throttle, goes through `UsernameUtil.normalize`; otherwise each spelling of a
+  name would get its own set of password guesses (#82).
 - **Pagination**: Normalization of `page`, `size`, and `limit` parameters at
   both GUI and API levels.
 - **Security**: Basic Auth with BCrypt. The GUI stores backend credentials

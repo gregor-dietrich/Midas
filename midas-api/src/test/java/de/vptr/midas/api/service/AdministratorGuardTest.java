@@ -64,7 +64,7 @@ class AdministratorGuardTest {
     }
 
     private static UserDto userPatch(final Boolean banned, final Boolean activated, final String rankPublicId) {
-        return new UserDto(null, null, null, rankPublicId, banned, activated, null);
+        return new UserDto(null, null, null, rankPublicId, banned, activated);
     }
 
     /** A rank that grants every permission, as the Administrator rank does. */
@@ -102,7 +102,7 @@ class AdministratorGuardTest {
     @TestTransaction
     void testDeactivateLastAdministratorIsRefused() {
         leaveAdminAsLastAdministrator();
-        final var update = new UserDto("admin", null, null, ADMINISTRATOR_RANK_ID, false, false, null);
+        final var update = new UserDto("admin", null, null, ADMINISTRATOR_RANK_ID, false, false);
         assertRefused(() -> this.userService.updateUser(ADMIN_ID, update));
     }
 
@@ -305,7 +305,7 @@ class AdministratorGuardTest {
         try {
             final var banHoldsLock = new CountDownLatch(1);
             final var commitBan = new CountDownLatch(1);
-            final var selfPatch = new UserDto(null, null, null, null, false, null, null);
+            final var selfPatch = new UserDto(null, null, null, null, false, null);
             try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
                 final Future<Boolean> ban = executor.submit(() -> QuarkusTransaction.requiringNew().call(() -> {
                     this.userService.patchUser(editor.publicId, userPatch(true, null, null));

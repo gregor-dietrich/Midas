@@ -5,12 +5,14 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.net.ConnectException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
+import jakarta.annotation.Nullable;
 import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
@@ -18,6 +20,8 @@ import jakarta.ws.rs.core.Response;
 import org.assertj.core.api.Assertions;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -66,6 +70,36 @@ class AuthServiceTest extends AbstractSessionServiceTestBase {
         verify(this.vaadinSession).setAttribute("authenticated.username", username);
         verify(this.vaadinSession).setAttribute("authenticated.session-id", newSessionId);
         verify(this.vaadinSession).setAttribute("authenticated.status", true);
+    }
+
+    /** The API stores usernames in lower case, and the views compare the session's name with those. */
+    @Test
+    void authenticate_shouldKeepUsernameInLowerCase() {
+        when(this.sessionAuthorizationStore.createSession(anyString())).thenReturn("new-session");
+
+        assertThat(this.authService.authenticate("TestUser", "testpass").getStatus())
+                .isEqualTo(AuthResultDto.Status.SUCCESS);
+
+        verify(this.vaadinSession).setAttribute("authenticated.username", "testuser");
+    }
+
+    /** Basic Auth would sign in the part before the colon, and the session would keep a name no account has. */
+    @Test
+    void authenticate_shouldRefuseNameWithColon_withoutCallingTheApi() {
+        assertThat(this.authService.authenticate("alice:pass", "wo:rd").getStatus())
+                .isEqualTo(AuthResultDto.Status.INVALID_CREDENTIALS);
+
+        verifyNoInteractions(this.authClient);
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "null",
+            value = { "alice, alice, true", "alice, bob, false", "null, alice, false", "null, null, false" })
+    void isCurrentUser_shouldMatchOnlyTheSessionsName(@Nullable final String sessionName,
+            @Nullable final String username, final boolean expected) {
+        when(this.vaadinSession.getAttribute("authenticated.username")).thenReturn(sessionName);
+
+        assertThat(this.authService.isCurrentUser(username)).isEqualTo(expected);
     }
 
     @Test

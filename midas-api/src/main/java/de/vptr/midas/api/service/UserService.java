@@ -4,7 +4,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -28,11 +27,16 @@ import de.vptr.midas.api.security.EncryptionService;
 import de.vptr.midas.api.security.PasswordHashingService;
 import de.vptr.midas.api.util.EntityValidator;
 import de.vptr.midas.api.util.SearchQueryUtil;
+import de.vptr.midas.api.util.UsernameUtil;
 import io.quarkus.cache.CacheInvalidateAll;
 
 /** Service for user business logic. */
 @ApplicationScoped
 public class UserService {
+
+    /** Refusal message for a PUT or PATCH that would set the caller's own password. */
+    public static final String OWN_PASSWORD_MESSAGE =
+            "You can change your own password only with the current one, through POST /users/me/password";
 
     /** The Administrator rank seeded by V1. */
     private static final String ADMIN_RANK_PUBLIC_ID = "01AN4Z07BY79KA1307SR9X4MV3";
@@ -68,9 +72,11 @@ public class UserService {
         return this.userResponseAssembler.toResponseDtos(users);
     }
 
-    /** Returns the user with the given username. */
+    /** Returns the user with the given username, whatever its case. */
     public Optional<UserResponseDto> findByUsername(@Nullable final String username) {
-        return UserEntity.find("SELECT u FROM UserEntity u LEFT JOIN FETCH u.rank WHERE u.username = ?1", username)
+        return UserEntity
+                .find("SELECT u FROM UserEntity u LEFT JOIN FETCH u.rank WHERE u.username = ?1",
+                        UsernameUtil.normalize(username))
                 .<UserEntity>firstResultOptional().map(this.userResponseAssembler::toResponseDto);
     }
 
@@ -114,6 +120,7 @@ public class UserService {
     public UserResponseDto createUser(final UserDto userDto, @Nullable final String currentUsername) {
         final PrivilegeCeiling ceiling = PrivilegeCeiling.of(currentUsername);
         keepRoleGatedFields(userDto, null, ceiling);
+        userDto.username = UsernameUtil.normalize(userDto.username);
         // Check for duplicate username
         EntityValidator.checkUnique(this.findByUsername(userDto.username), "Username", userDto.username,
                 "already taken");
@@ -143,15 +150,15 @@ public class UserService {
      *
      * @return true if the admin was created, false if users already exist
      * @throws ConstraintViolationException
-     *             if the username or password violates the regular {@link UserDto} rules
+     *             if the username or password violates the {@link UserDto} rules for a new user
      */
     @Transactional
     public boolean createInitialAdmin(final String username, final String password) {
         if (this.hasUsers()) {
             return false;
         }
-        final var admin = new UserDto(username, password, null, ADMIN_RANK_PUBLIC_ID, false, true, null);
-        final var violations = this.validator.validate(admin);
+        final var admin = new UserDto(username, password, null, ADMIN_RANK_PUBLIC_ID, false, true);
+        final var violations = this.validator.validate(admin, UserDto.OnCreate.class);
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }
@@ -166,9 +173,6 @@ public class UserService {
         user.emailBlindIndex = this.encryptionService.generateBlindIndex(normalizedEmail);
         user.banned = Boolean.TRUE.equals(userDto.banned);
         user.activated = Boolean.TRUE.equals(userDto.activated);
-        // Always server-generated; never client-settable (see UserDto).
-        user.activationKey = UUID.randomUUID().toString();
-        user.lastIp = userDto.lastIp;
 
         this.applyPassword(user, userDto.password);
         this.applyRank(user, userDto.rankPublicId, true);
@@ -189,7 +193,9 @@ public class UserService {
         return this.administratorGuard.guard(() -> {
             final PrivilegeCeiling ceiling = PrivilegeCeiling.of(currentUsername);
             final UserEntity existingUser = findForChange(publicId, ceiling);
+            refuseOwnPassword(userDto, existingUser, currentUsername);
             keepRoleGatedFields(userDto, existingUser, ceiling);
+            userDto.username = UsernameUtil.normalize(userDto.username);
 
             // Check for duplicate username (only if username is different from current)
             if (!Objects.equals(userDto.username, existingUser.username)) {
@@ -203,7 +209,7 @@ public class UserService {
                 EntityValidator.checkUnique(this.findByEmail(normalizedEmail), "Email", normalizedEmail);
             }
 
-            // Complete replacement (PUT semantics)
+            // Complete replacement (PUT semantics), but for an omitted password, which is kept
             existingUser.username = userDto.username;
             existingUser.email = normalizedEmail;
             existingUser.emailBlindIndex = this.encryptionService.generateBlindIndex(normalizedEmail);
@@ -233,7 +239,9 @@ public class UserService {
         return this.administratorGuard.guard(() -> {
             final PrivilegeCeiling ceiling = PrivilegeCeiling.of(currentUsername);
             final UserEntity existingUser = findForChange(publicId, ceiling);
+            refuseOwnPassword(userDto, existingUser, currentUsername);
             keepRoleGatedFields(userDto, existingUser, ceiling);
+            userDto.username = UsernameUtil.normalize(userDto.username);
             this.applyPatchedFields(existingUser, userDto);
             ceiling.requireCanGrant(existingUser.rank);
 
@@ -243,13 +251,16 @@ public class UserService {
     }
 
     private void validatePatchedProperties(final UserDto userDto) {
-        // A patch omits fields, so the DTO as a whole is not validated; a new username or password still is.
+        // A patch omits fields, so the DTO as a whole is not validated; a new username, password or email still is.
         final var violations = new HashSet<ConstraintViolation<UserDto>>();
         if (userDto.username != null) {
             violations.addAll(this.validator.validateProperty(userDto, "username"));
         }
         if (userDto.password != null) {
             violations.addAll(this.validator.validateProperty(userDto, "password"));
+        }
+        if (userDto.email != null) {
+            violations.addAll(this.validator.validateProperty(userDto, "email"));
         }
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
@@ -290,6 +301,17 @@ public class UserService {
         }
         ceiling.requireCanManageUser(user.rank);
         return user;
+    }
+
+    /**
+     * Refuses a password for the caller's own account, which the caller changes only through {@link #changePassword},
+     * since it asks for the current one (#95). It compares the stored username, so it runs before a new one is applied.
+     */
+    private static void refuseOwnPassword(final UserDto userDto, final UserEntity user,
+            @Nullable final String currentUsername) {
+        if (userDto.password != null && currentUsername != null && currentUsername.equals(user.username)) {
+            throw new ValidationException(OWN_PASSWORD_MESSAGE);
+        }
     }
 
     /**

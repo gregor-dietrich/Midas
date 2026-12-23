@@ -7,6 +7,7 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.ConvertGroup;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -120,8 +121,7 @@ public class UserResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "422", description = "Validation failed",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    public Response createUser(@Valid final UserDto userDto) {
-        stripProtectedFields(userDto);
+    public Response createUser(@Valid @ConvertGroup(to = UserDto.OnCreate.class) final UserDto userDto) {
         final UserResponseDto created = this.userService.createUser(userDto, this.requireCurrentUsername());
         return ResponseUtil.created(created);
     }
@@ -185,10 +185,9 @@ public class UserResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "404", description = "User not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    @APIResponse(responseCode = "422", description = "Validation failed",
+    @APIResponse(responseCode = "422", description = "Validation failed, or the request sets the caller's own password",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response updateUser(@PathParam("publicId") final String publicId, @Valid final UserDto userDto) {
-        stripProtectedFields(userDto);
         final UserResponseDto updated = this.userService.updateUser(publicId, userDto, this.requireCurrentUsername());
         return ResponseUtil.ok(updated);
     }
@@ -208,13 +207,12 @@ public class UserResource {
     @APIResponseSchema(value = UserResponseDto.class, responseDescription = "User updated")
     @APIResponse(responseCode = "404", description = "User not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    @APIResponse(responseCode = "422", description = "Validation failed",
+    @APIResponse(responseCode = "422", description = "Validation failed, or the request sets the caller's own password",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     @APIResponse(responseCode = "403",
             description = "Missing role, or the user's current or new rank holds permissions the caller's rank lacks",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response patchUser(@PathParam("publicId") final String publicId, final UserDto userDto) {
-        stripProtectedFields(userDto);
         final UserResponseDto updated = this.userService.patchUser(publicId, userDto, this.requireCurrentUsername());
         return ResponseUtil.ok(updated);
     }
@@ -244,10 +242,5 @@ public class UserResource {
     @RolesAllowed({ "user:delete", "user:edit" })
     public List<UserResponseDto> searchUsers(@QueryParam("query") final String query) {
         return this.userService.searchUsers(query);
-    }
-
-    /** Strips fields that should never be client-settable from the DTO. */
-    private static void stripProtectedFields(final UserDto dto) {
-        dto.lastIp = null;
     }
 }
