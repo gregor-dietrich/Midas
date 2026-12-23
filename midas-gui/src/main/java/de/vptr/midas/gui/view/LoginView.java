@@ -18,6 +18,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
 
 import de.vptr.midas.gui.dto.AuthResultDto;
@@ -32,8 +33,11 @@ import de.vptr.midas.gui.util.UiAsyncExecutor;
 @PageTitle("Midas - Login")
 public class LoginView extends VerticalLayout implements BeforeEnterObserver {
 
-    /** Query parameter that shows why someone who renamed their own account has to sign in again. */
-    public static final String RENAMED_PARAMETER = "renamed";
+    /** Query parameters that show why someone who renamed their own account has to sign in again. */
+    public static final QueryParameters RENAMED = QueryParameters.of("renamed", "");
+
+    /** Query parameters that show why someone whose session has expired has to sign in again. */
+    public static final QueryParameters EXPIRED = QueryParameters.of("expired", "");
 
     private static final Logger LOG = Logger.getLogger(LoginView.class);
 
@@ -55,6 +59,14 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         this.setJustifyContentMode(JustifyContentMode.CENTER);
     }
 
+    /**
+     * Opens the login page after the session has expired. The page shows the message, not the caller: ending the
+     * session reloads the browser's page, which drops a notification but keeps the address.
+     */
+    public static void openAfterExpiry(final UI ui) {
+        ui.navigate(LoginView.class, EXPIRED);
+    }
+
     @Override
     public void beforeEnter(final BeforeEnterEvent event) {
         if (this.authService.isAuthenticated()) {
@@ -65,8 +77,12 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
             this.buildUi();
             this.initialized = true;
         }
-        if (event.getLocation().getQueryParameters().getParameters().containsKey(RENAMED_PARAMETER)) {
+        final var parameters = event.getLocation().getQueryParameters();
+        if (parameters.equals(RENAMED)) {
             NotificationUtil.showWarning("Username changed. Please sign in again.");
+        }
+        if (parameters.equals(EXPIRED)) {
+            NotificationUtil.showError("Session expired. Please log in again.");
         }
     }
 

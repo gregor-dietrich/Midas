@@ -20,6 +20,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import de.vptr.midas.api.dto.PasswordChangeDto;
 import de.vptr.midas.api.dto.UserDto;
+import de.vptr.midas.api.dto.UserRankResponseDto;
 import de.vptr.midas.api.dto.UserResponseDto;
 import de.vptr.midas.api.entity.UserEntity;
 import de.vptr.midas.api.entity.UserRankEntity;
@@ -74,10 +75,21 @@ public class UserService {
 
     /** Returns the user with the given username, whatever its case. */
     public Optional<UserResponseDto> findByUsername(@Nullable final String username) {
-        return UserEntity
-                .find("SELECT u FROM UserEntity u LEFT JOIN FETCH u.rank WHERE u.username = ?1",
-                        UsernameUtil.normalize(username))
-                .<UserEntity>firstResultOptional().map(this.userResponseAssembler::toResponseDto);
+        return findEntityByUsername(username).map(this.userResponseAssembler::toResponseDto);
+    }
+
+    /** Returns the caller's own user, the only one that carries its rank's permissions. */
+    public Optional<UserResponseDto> findCurrentUser(final String username) {
+        return findEntityByUsername(username).map(user -> {
+            final var response = this.userResponseAssembler.toResponseDto(user);
+            response.rank = new UserRankResponseDto(user.rank);
+            return response;
+        });
+    }
+
+    private static Optional<UserEntity> findEntityByUsername(@Nullable final String username) {
+        return UserEntity.find("SELECT u FROM UserEntity u LEFT JOIN FETCH u.rank WHERE u.username = ?1",
+                UsernameUtil.normalize(username)).firstResultOptional();
     }
 
     /** Returns the user with the given publicId. */

@@ -57,7 +57,7 @@ class AdminUserGroupDialogTest extends AbstractDialogTest {
 
         findButton(dialog, "Save").click();
 
-        this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."));
+        this.notificationMock.verifyNoInteractions();
         verify(this.onAuthFailure).run();
     }
 }

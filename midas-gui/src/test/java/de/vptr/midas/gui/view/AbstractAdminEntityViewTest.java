@@ -1,7 +1,12 @@
 package de.vptr.midas.gui.view;
 
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +15,7 @@ import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 
+import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.util.NotificationUtil;
 
 class AbstractAdminEntityViewTest extends AbstractUiTestBase {
@@ -88,6 +94,19 @@ class AbstractAdminEntityViewTest extends AbstractUiTestBase {
     @BeforeEach
     void setUp() {
         this.view = new TestAdminEntityView();
+    }
+
+    @Test
+    void handleDeletion_shouldOpenTheLoginAsExpired_withoutNotification() {
+        final var spied = spy(this.view);
+        doReturn(Optional.of(this.ui)).when(spied).getUI();
+
+        spied.handleDeletion(() -> {
+            throw new AuthenticationException("Session expired");
+        });
+
+        verify(this.ui).navigate(LoginView.class, LoginView.EXPIRED);
+        this.notificationMock.verifyNoInteractions();
     }
 
     @Test

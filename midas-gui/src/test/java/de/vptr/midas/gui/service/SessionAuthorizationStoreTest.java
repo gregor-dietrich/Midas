@@ -46,6 +46,19 @@ class SessionAuthorizationStoreTest {
     }
 
     @Test
+    void replaceAuthorization_shouldReplaceOnlyStoredAuthorization() {
+        final var sessionAuthorizationStore = new SessionAuthorizationStore(Clock.systemUTC(), testKey());
+        final var sessionId = sessionAuthorizationStore.createSession("Basic old");
+
+        sessionAuthorizationStore.replaceAuthorization(sessionId, "Basic new");
+        assertThat(sessionAuthorizationStore.resolveAuthorization(sessionId)).isEqualTo("Basic new");
+
+        sessionAuthorizationStore.revokeSession(sessionId);
+        sessionAuthorizationStore.replaceAuthorization(sessionId, "Basic newer");
+        assertThat(sessionAuthorizationStore.resolveAuthorization(sessionId)).isNull();
+    }
+
+    @Test
     void resolveAndRevoke_shouldHandleNullSessionId() {
         final var sessionAuthorizationStore = new SessionAuthorizationStore(Clock.systemUTC(), testKey());
         assertThat(sessionAuthorizationStore.resolveAuthorization(null)).isNull();
@@ -88,6 +101,19 @@ class SessionAuthorizationStoreTest {
 
         clock.advance(SessionAuthorizationStore.SESSION_TTL.minusSeconds(1));
         assertThat(sessionAuthorizationStore.resolveAuthorization(sessionId)).isEqualTo("Basic jkl");
+    }
+
+    @Test
+    void replaceAuthorization_shouldNotExtendTheSession() {
+        final var clock = new MutableClock(Instant.parse("2025-01-01T00:00:00Z"));
+        final var sessionAuthorizationStore = new SessionAuthorizationStore(clock, testKey());
+        final var sessionId = sessionAuthorizationStore.createSession("Basic old");
+
+        clock.advance(SessionAuthorizationStore.SESSION_TTL.minusSeconds(1));
+        sessionAuthorizationStore.replaceAuthorization(sessionId, "Basic new");
+        clock.advance(Duration.ofSeconds(1));
+
+        assertThat(sessionAuthorizationStore.resolveAuthorization(sessionId)).isNull();
     }
 
     @Test

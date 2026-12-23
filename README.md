@@ -440,6 +440,8 @@ VALUES ('01AN4Z07BY79KA1307SR9X4MV3', 'Administrator',
 ### API — Authentication & Access
 
 - Protected endpoints require Basic authentication.
+- `GET /users/me` also returns the caller's own rank with its permissions.
+  Reading ranks otherwise requires `user-rank:edit` or `user-rank:delete`.
 - Ownership-sensitive operations (e.g. content mutations) enforce ownership or
   admin rights and return `403` on violations.
 - Invalid credentials return `401`; excessive invalid attempts return `429` with
@@ -502,6 +504,11 @@ List and recent endpoints normalize pagination inputs before service calls:
   before a request is sent when the session has none. Only `AuthClient` passes
   credentials explicitly, at login.
 - Logout revokes the session mapping.
+- Changing one's own password keeps this browser signed in, in a new session.
+  Every other browser has to sign in again with its next request.
+- When the user's next action finds that the API refuses the stored credentials
+  (`401`), or that they have not been used for 30 minutes, the login page opens
+  as `/login?expired` and says that the session has expired.
 
 ### GUI — Backend Error Parsing
 

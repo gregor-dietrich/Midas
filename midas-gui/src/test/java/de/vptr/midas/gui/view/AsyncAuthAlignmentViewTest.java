@@ -65,7 +65,7 @@ class AsyncAuthAlignmentViewTest {
         doAnswer(invocation -> {
             latch.countDown();
             return null;
-        }).when(this.ui).navigate(LoginView.class);
+        }).when(this.ui).navigate(LoginView.class, LoginView.EXPIRED);
 
         this.invoke(view, "loadByName", new Class<?>[] { String.class }, "missing-page");
 
@@ -86,7 +86,7 @@ class AsyncAuthAlignmentViewTest {
         doAnswer(invocation -> {
             latch.countDown();
             return null;
-        }).when(this.ui).navigate(LoginView.class);
+        }).when(this.ui).navigate(LoginView.class, LoginView.EXPIRED);
 
         this.invoke(view, "loadGroupsAsync", new Class<?>[] { String.class }, "7");
 
@@ -107,7 +107,7 @@ class AsyncAuthAlignmentViewTest {
         doAnswer(invocation -> {
             latch.countDown();
             return null;
-        }).when(this.ui).navigate(LoginView.class);
+        }).when(this.ui).navigate(LoginView.class, LoginView.EXPIRED);
 
         this.invoke(view, "loadAccountsAsync", new Class<?>[0]);
 

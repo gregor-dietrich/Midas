@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 
 import jakarta.annotation.Nullable;
 
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
 import de.vptr.midas.api.entity.UserEntity;
 
 /** Data transfer object for user response data. */
@@ -37,6 +39,9 @@ public class UserResponseDto {
     public Boolean isNegative;
     @Nullable
     public Boolean canManage;
+    @Nullable
+    @Schema(description = "The caller's rank with its permissions; only GET /users/me sends it")
+    public UserRankResponseDto rank;
 
     /**
      * Creates a new instance with pre-computed counts.

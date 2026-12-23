@@ -10,8 +10,6 @@ import jakarta.ws.rs.ProcessingException;
 import org.jboss.logging.Logger;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.server.ErrorEvent;
-import com.vaadin.flow.server.VaadinSession;
 
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
@@ -49,20 +47,18 @@ public final class MidasErrorHandler {
         return rootCause;
     }
 
-    /** Dispatches detached async errors through session handler or logs them. */
-    public static void handleDetached(@Nullable final Throwable throwable, @Nullable final VaadinSession session) {
-        final Throwable cause = unwrapAsyncThrowable(throwable);
-
-        if (session != null && session.getErrorHandler() != null) {
-            try {
-                session.getErrorHandler().error(new ErrorEvent(cause));
-                return;
-            } catch (final RuntimeException e) {
-                LOG.error("Failed to dispatch detached async error to Vaadin session handler", e);
-            }
+    /**
+     * Logs a failure whose page is gone. The session's error handler cannot do it: it is bound to Vaadin's service
+     * scope, which is not active on a background thread.
+     */
+    public static void handleDetached(final Throwable throwable) {
+        final var cause = unwrapAsyncThrowable(throwable);
+        switch (cause) {
+            case final TimeoutException e -> LOG.warn("Detached async operation timed out", e);
+            case final AuthenticationException e -> LOG.warn("Detached async authentication failure", e);
+            case final ServiceException e -> LOG.error("Detached async service failure", e);
+            case null, default -> LOG.error("Detached async operation failed", cause);
         }
-
-        logDetached(cause);
     }
 
     /** Logs exception details and shows a sanitized notification. */
@@ -75,9 +71,7 @@ public final class MidasErrorHandler {
     private static void dispatch(@Nullable final Throwable cause, final UI ui) {
         if (cause instanceof AuthenticationException) {
             LOG.warn("Authentication error, redirecting to login", cause);
-            // Navigate first — notification is secondary and must not block the redirect.
-            ui.navigate(LoginView.class);
-            NotificationUtil.showError("Session expired. Please log in again.");
+            LoginView.openAfterExpiry(ui);
         } else if (cause instanceof TimeoutException) {
             LOG.warn("Async operation timed out", cause);
             NotificationUtil.showError("Operation timed out. Please try again.");
@@ -107,24 +101,7 @@ public final class MidasErrorHandler {
         return false;
     }
 
-    private static void logDetached(@Nullable final Throwable cause) {
-        if (cause instanceof TimeoutException) {
-            LOG.warn("Detached async operation timed out", cause);
-        } else if (cause instanceof AuthenticationException) {
-            LOG.warn("Detached async authentication failure", cause);
-        } else if (cause instanceof ServiceException) {
-            LOG.error("Detached async service failure", cause);
-        } else if (cause != null) {
-            LOG.error("Detached async operation failed", cause);
-        } else {
-            LOG.error("Detached async operation failed with unknown cause");
-        }
-    }
-
     static String resolveUserMessage(@Nullable final Throwable cause, @Nullable final String fallbackMessage) {
-        if (cause instanceof AuthenticationException) {
-            return "Session expired. Please log in again.";
-        }
         if (cause instanceof TimeoutException) {
             return "Operation timed out. Please try again.";
         }
@@ -139,9 +116,7 @@ public final class MidasErrorHandler {
 
     private static void logUserFacing(@Nullable final Throwable cause, @Nullable final String fallbackMessage) {
         final String message = resolveUserMessage(cause, fallbackMessage);
-        if (cause instanceof AuthenticationException) {
-            LOG.warnf(cause, "Authentication failure shown to user: %s", LogSanitizer.sanitize(message));
-        } else if (cause instanceof TimeoutException) {
+        if (cause instanceof TimeoutException) {
             LOG.warnf(cause, "Timeout shown to user: %s", LogSanitizer.sanitize(message));
         } else if (cause instanceof ServiceException) {
             LOG.errorf(cause, "Service failure shown to user: %s", LogSanitizer.sanitize(message));

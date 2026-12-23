@@ -494,17 +494,16 @@ public class AccountPaymentView extends VerticalLayout implements BeforeEnterObs
                                 this.accountService.deleteMyAccountPayment(aid, pid);
                                 NotificationUtil.showSuccess("Payment deleted successfully");
                                 this.reloadBalanceAndPayments();
-                            }, "Failed to delete payment");
+                            });
                             dialog.close();
                         }), new Button("Cancel", e -> dialog.close()))));
         dialog.open();
     }
 
-    private void executeWithHandling(final Runnable runnable, final String errorMessage) {
+    private void executeWithHandling(final Runnable runnable) {
         try {
             runnable.run();
         } catch (final Exception e) {
-            NotificationUtil.showError(errorMessage);
             MidasErrorHandler.handleInUiContext(e);
         }
     }

@@ -507,6 +507,11 @@ components:
           type: boolean
         canManage:
           type: boolean
+        rank:
+          description: The caller's rank with its permissions; only GET /users/me
+            sends it
+          type: object
+          $ref: "#/components/schemas/UserRankResponseDto"
   securitySchemes:
     basicAuth:
       description: Authentication

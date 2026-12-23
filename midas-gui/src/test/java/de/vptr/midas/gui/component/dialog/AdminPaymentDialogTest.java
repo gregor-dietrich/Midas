@@ -72,7 +72,7 @@ class AdminPaymentDialogTest extends AbstractDialogTest {
 
         this.setupAndSubmitPayment(this.dialog, this.sourceAccount, this.targetAccount, "100.00", "Auth test");
 
-        this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."));
+        this.notificationMock.verifyNoInteractions();
         verify(this.onAuthFailure).run();
     }
 

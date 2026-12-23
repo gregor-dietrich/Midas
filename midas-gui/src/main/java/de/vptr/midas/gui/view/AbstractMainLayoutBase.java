@@ -14,9 +14,11 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouterLayout;
 
 import de.vptr.midas.gui.component.button.LogoutButton;
+import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.ThemeService;
 import de.vptr.midas.gui.service.UserRankService;
@@ -56,6 +58,28 @@ public abstract class AbstractMainLayoutBase extends VerticalLayout implements R
 
     @Override
     public void beforeEnter(final BeforeEnterEvent event) {
+        final var targetView = event.getNavigationTarget();
+        this.log.tracef("Layout beforeEnter - Target: %s", targetView.getSimpleName());
+        final var publicView = targetView == BackendErrorView.class || targetView == LoginView.class;
+
+        // Read first: isAuthenticated() clears the name of a user whose stored credentials have expired
+        final var username = this.authService.getUsername();
+        // Building the layout already asks the API about the user
+        if (!publicView && !this.authService.isAuthenticated()) {
+            event.forwardTo(LoginView.class, username != null ? LoginView.EXPIRED : QueryParameters.empty());
+            return;
+        }
+
+        try {
+            this.enterLayout(event, publicView);
+        } catch (final AuthenticationException e) {
+            // The GUI still held credentials which the API no longer accepts
+            this.log.debug("Session expired while entering the layout", e);
+            event.forwardTo(LoginView.class, LoginView.EXPIRED);
+        }
+    }
+
+    private void enterLayout(final BeforeEnterEvent event, final boolean publicView) {
         if (!this.initialized) {
             this.initializeLayout();
             this.initialized = true;
@@ -63,17 +87,9 @@ public abstract class AbstractMainLayoutBase extends VerticalLayout implements R
 
         this.themeService.applyTheme(this.themeService.getCurrentTheme());
 
-        final var targetView = event.getNavigationTarget();
-        this.log.tracef("Layout beforeEnter - Target: %s", targetView.getSimpleName());
-
-        if (targetView == BackendErrorView.class || targetView == LoginView.class) {
+        if (publicView) {
             this.removeButtonsFromTopBar();
             this.hideNavigationTabs();
-            return;
-        }
-
-        if (!this.authService.isAuthenticated()) {
-            event.forwardTo(LoginView.class);
             return;
         }
 

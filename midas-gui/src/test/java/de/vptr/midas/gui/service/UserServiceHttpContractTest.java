@@ -3,6 +3,8 @@ package de.vptr.midas.gui.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.util.Optional;
@@ -200,6 +202,7 @@ class UserServiceHttpContractTest extends AbstractHttpContractTest {
 
         assertThat(sent("POST", "/users/me/password").body()).contains("\"currentPassword\":\"Old#Secret1\"")
                 .contains("\"newPassword\":\"N3w#Secret\"");
+        verify(this.authService).replacePassword("N3w#Secret");
     }
 
     /** Unlike the writes above, changePassword passes no failure prefix, so the backend message arrives bare. */
@@ -211,6 +214,7 @@ class UserServiceHttpContractTest extends AbstractHttpContractTest {
         assertThatThrownBy(() -> this.userService.changePassword(new PasswordChangeDto("wrong", "N3w#Secret")))
                 .isInstanceOf(ServiceException.class).hasMessage("Current password is incorrect");
         assertThat(StubBackend.requests()).hasSize(1);
+        verify(this.authService, never()).replacePassword(anyString());
     }
 
     @Test

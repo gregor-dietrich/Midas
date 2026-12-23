@@ -81,7 +81,7 @@ public class UserResource {
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response getCurrentUser() {
         final String username = this.requireCurrentUsername();
-        return ResponseUtil.okOrNotFound(this.userService.findByUsername(username));
+        return ResponseUtil.okOrNotFound(this.userService.findCurrentUser(username));
     }
 
     /**

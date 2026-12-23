@@ -6,21 +6,15 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.server.Command;
-import com.vaadin.flow.server.ErrorEvent;
-import com.vaadin.flow.server.ErrorHandler;
-import com.vaadin.flow.server.VaadinSession;
 
 class UiAsyncExecutorTest {
 
@@ -35,63 +29,37 @@ class UiAsyncExecutorTest {
             return null;
         }).when(ui).access(any(Command.class));
 
-        UiAsyncExecutor.dispatch(ui, null, () -> executed.set(true), null);
+        UiAsyncExecutor.dispatch(ui, () -> executed.set(true), null);
 
         assertThat(executed.get()).isTrue();
     }
 
     @Test
-    void dispatch_shouldRouteDetachedErrorsToSessionHandler() {
-        final var ui = mock(UI.class);
-        final var session = mock(VaadinSession.class);
-        final var sessionErrorHandler = mock(ErrorHandler.class);
-        final var callbackExecuted = new AtomicBoolean(false);
-        final var dispatchedError = new AtomicReference<ErrorEvent>();
-        final var failure = new RuntimeException("boom");
-
-        when(ui.isAttached()).thenReturn(true);
-        doThrow(new IllegalStateException("detached")).when(ui).access(any(Command.class));
-        doAnswer(invocation -> {
-            dispatchedError.set(invocation.getArgument(0));
-            return null;
-        }).when(sessionErrorHandler).error(any(ErrorEvent.class));
-        doAnswer(e -> sessionErrorHandler).when(session).getErrorHandler();
-
-        UiAsyncExecutor.dispatch(ui, session, () -> callbackExecuted.set(true), failure);
-
-        assertThat(callbackExecuted).isFalse();
-        final var error = Objects.requireNonNull(dispatchedError.get());
-        assertThat(error.getThrowable()).isSameAs(failure);
-        verify(sessionErrorHandler).error(any(ErrorEvent.class));
-    }
-
-    @Test
     void dispatch_shouldRouteDetachedErrors_whenUiMissing() {
-        final var session = mock(VaadinSession.class);
         final var failure = new RuntimeException("boom");
 
         try (MockedStatic<MidasErrorHandler> errorHandlerMock = mockStatic(MidasErrorHandler.class)) {
-            UiAsyncExecutor.dispatch(null, session, () -> {
+            UiAsyncExecutor.dispatch(null, () -> {
             }, failure);
 
-            errorHandlerMock.verify(() -> MidasErrorHandler.handleDetached(failure, session));
+            errorHandlerMock.verify(() -> MidasErrorHandler.handleDetached(failure));
         }
     }
 
     @Test
     void dispatch_shouldRouteDetachedErrors_whenUiAccessFails() {
         final var ui = mock(UI.class);
-        final var session = mock(VaadinSession.class);
         final var failure = new RuntimeException("boom");
 
         when(ui.isAttached()).thenReturn(true);
         doThrow(new IllegalStateException("detached")).when(ui).access(any(Command.class));
 
+        final var callbackExecuted = new AtomicBoolean(false);
         try (MockedStatic<MidasErrorHandler> errorHandlerMock = mockStatic(MidasErrorHandler.class)) {
-            UiAsyncExecutor.dispatch(ui, session, () -> {
-            }, failure);
+            UiAsyncExecutor.dispatch(ui, () -> callbackExecuted.set(true), failure);
 
-            errorHandlerMock.verify(() -> MidasErrorHandler.handleDetached(failure, session));
+            assertThat(callbackExecuted).isFalse();
+            errorHandlerMock.verify(() -> MidasErrorHandler.handleDetached(failure));
         }
     }
 }

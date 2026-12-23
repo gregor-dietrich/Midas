@@ -31,7 +31,6 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.router.QueryParameters;
 
 import de.vptr.midas.gui.dto.UserDto;
 import de.vptr.midas.gui.dto.UserRankResponseDto;
@@ -145,7 +144,7 @@ class AdminUserDialogTest extends AbstractDialogTest {
 
         final var order = inOrder(this.authService, loginUi);
         order.verify(this.authService).logout();
-        order.verify(loginUi).navigate(LoginView.class, QueryParameters.of(LoginView.RENAMED_PARAMETER, ""));
+        order.verify(loginUi).navigate(LoginView.class, LoginView.RENAMED);
         verify(this.onSave, never()).run();
     }
 

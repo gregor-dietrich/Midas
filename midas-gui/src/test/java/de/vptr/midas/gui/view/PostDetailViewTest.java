@@ -197,7 +197,7 @@ class PostDetailViewTest {
     void handleCommentLoadError_shouldNavigateToLogin_whenAuthenticationFails() {
         this.view.handleCommentLoadError(new AuthenticationException("Session expired"));
 
-        this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."));
-        verify(this.ui).navigate(LoginView.class);
+        verify(this.ui).navigate(LoginView.class, LoginView.EXPIRED);
+        this.notificationMock.verifyNoInteractions();
     }
 }

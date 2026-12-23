@@ -28,7 +28,6 @@ import de.vptr.midas.gui.util.NotificationUtil;
 public abstract class AbstractUserAssociationPanel<T, U> extends FormDialog {
 
     private final Logger log = Logger.getLogger(this.getClass());
-    protected final Runnable onAuthFailure;
 
     @Nullable
     protected Grid<U> userGrid;
@@ -36,11 +35,6 @@ public abstract class AbstractUserAssociationPanel<T, U> extends FormDialog {
     protected ComboBox<UserResponseDto> availableUsersCombo;
     @Nullable
     protected transient T selectedEntity;
-
-    protected AbstractUserAssociationPanel(final Runnable onAuthFailure) {
-        super();
-        this.onAuthFailure = onAuthFailure;
-    }
 
     protected void initLayout(final String titleText) {
         this.removeAll();
@@ -135,8 +129,7 @@ public abstract class AbstractUserAssociationPanel<T, U> extends FormDialog {
         try {
             action.run();
         } catch (final AuthenticationException e) {
-            NotificationUtil.showError("Session expired. Please log in again.");
-            this.onAuthFailure.run();
+            throw e;
         } catch (final ServiceException e) {
             NotificationUtil.showError(e, errorMessage);
         } catch (final RuntimeException e) {

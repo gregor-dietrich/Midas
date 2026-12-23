@@ -99,10 +99,14 @@ public class UserService {
                 this.authService, LOG, "searching users");
     }
 
-    /** Changes the password for the current user. */
+    /**
+     * Changes the password for the current user, who stays signed in, in a new servlet session: see
+     * {@link AuthService#replacePassword} for what the caller has to do then.
+     */
     public void changePassword(final PasswordChangeDto passwordChangeDto) {
         LOG.debug("Changing password for current user");
         ServiceHelper.executeVoid(() -> this.userClient.changePassword(passwordChangeDto), this.authService, LOG,
                 "changing password");
+        this.authService.replacePassword(Objects.requireNonNull(passwordChangeDto.getNewPassword()));
     }
 }

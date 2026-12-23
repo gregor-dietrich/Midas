@@ -19,10 +19,7 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 
 import de.vptr.midas.gui.dto.PostCategoryResponseDto;
-import de.vptr.midas.gui.exception.AuthenticationException;
-import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.PostCategoryService;
-import de.vptr.midas.gui.util.LogSanitizer;
 
 /** Base view for post category hierarchies shared between normal and admin views. */
 public abstract class AbstractPostCategoryBaseView extends AbstractAsyncDataView implements BeforeEnterObserver {
@@ -31,9 +28,6 @@ public abstract class AbstractPostCategoryBaseView extends AbstractAsyncDataView
 
     @Inject
     protected transient PostCategoryService categoryService;
-
-    @Inject
-    protected transient AuthService authService;
 
     @Nullable
     protected TreeGrid<PostCategoryResponseDto> treeGrid;
@@ -48,17 +42,6 @@ public abstract class AbstractPostCategoryBaseView extends AbstractAsyncDataView
 
     @Override
     public void beforeEnter(final BeforeEnterEvent event) {
-        try {
-            if (!this.authService.isAuthenticated()) {
-                event.forwardTo(LoginView.class);
-                return;
-            }
-        } catch (final AuthenticationException e) {
-            LOG.debugf("Authentication required: %s", LogSanitizer.sanitize(e.getMessage()));
-            event.forwardTo(LoginView.class);
-            return;
-        }
-
         this.buildUi();
         this.loadCategoriesAsync();
     }

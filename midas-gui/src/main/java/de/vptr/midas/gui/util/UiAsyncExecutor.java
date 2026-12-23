@@ -69,8 +69,7 @@ public final class UiAsyncExecutor {
         final ClassLoader tccl = Thread.currentThread().getContextClassLoader();
 
         final var _ = CompletableFuture.<T>supplyAsync(() -> withSession(session, tccl, backgroundTask), ASYNC_EXECUTOR)
-                .orTimeout(timeoutSeconds, TimeUnit.SECONDS)
-                .whenComplete((result, throwable) -> dispatch(ui, session, () -> {
+                .orTimeout(timeoutSeconds, TimeUnit.SECONDS).whenComplete((result, throwable) -> dispatch(ui, () -> {
                     if (throwable != null) {
                         onError.accept(throwable);
                     } else {
@@ -80,10 +79,10 @@ public final class UiAsyncExecutor {
     }
 
     @SuppressFBWarnings(value = "DLS_DEAD_LOCAL_STORE", justification = "Side effect: UI access dispatch")
-    static void dispatch(@Nullable final UI ui, @Nullable final VaadinSession session,
-            final SerializableRunnable callback, @Nullable final Throwable throwable) {
+    static void dispatch(@Nullable final UI ui, final SerializableRunnable callback,
+            @Nullable final Throwable throwable) {
         if (ui == null || !ui.isAttached()) {
-            handleDetachedDispatch(throwable, session);
+            handleDetachedDispatch(throwable);
             return;
         }
 
@@ -92,7 +91,7 @@ public final class UiAsyncExecutor {
             final var _ = ui.access(() -> callback.run());
         } catch (final RuntimeException e) {
             if (throwable != null) {
-                MidasErrorHandler.handleDetached(throwable, session);
+                MidasErrorHandler.handleDetached(throwable);
             } else {
                 LOG.debug("Dropped async UI update after detach", e);
             }
@@ -113,10 +112,9 @@ public final class UiAsyncExecutor {
         }
     }
 
-    private static void handleDetachedDispatch(@Nullable final Throwable throwable,
-            @Nullable final VaadinSession session) {
+    private static void handleDetachedDispatch(@Nullable final Throwable throwable) {
         if (throwable != null) {
-            MidasErrorHandler.handleDetached(throwable, session);
+            MidasErrorHandler.handleDetached(throwable);
         } else {
             LOG.debug("Dropped async UI update after detach");
         }

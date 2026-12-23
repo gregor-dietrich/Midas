@@ -98,7 +98,6 @@ public abstract class AbstractAdminEntityDialogBase<T> extends FormDialog {
         } catch (final ValidationException e) {
             NotificationUtil.showError("Please check the form for errors");
         } catch (final AuthenticationException e) {
-            NotificationUtil.showError("Session expired. Please log in again.");
             final var authFailure = this.onAuthFailure;
             if (authFailure != null) {
                 authFailure.run();

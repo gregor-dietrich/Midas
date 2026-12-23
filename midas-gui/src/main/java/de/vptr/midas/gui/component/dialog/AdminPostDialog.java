@@ -16,6 +16,7 @@ import com.vaadin.flow.data.binder.Binder;
 import de.vptr.midas.gui.dto.PostCategoryResponseDto;
 import de.vptr.midas.gui.dto.PostDto;
 import de.vptr.midas.gui.dto.PostResponseDto;
+import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.service.PostService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
@@ -97,7 +98,7 @@ public class AdminPostDialog extends AbstractAdminEntityDialogBase<PostDto> {
             LOG.warn("Current user not found when creating new post");
             NotificationUtil.showError("Unable to determine current user. Please try logging in again.");
             return false;
-        } catch (final RuntimeException e) {
+        } catch (final ServiceException e) {
             LOG.error("Error retrieving current user for new post", e);
             NotificationUtil.showError("Error retrieving user information. Please try again.");
             return false;

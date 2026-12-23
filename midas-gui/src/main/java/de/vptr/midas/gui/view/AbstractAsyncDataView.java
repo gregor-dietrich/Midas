@@ -49,7 +49,7 @@ public abstract class AbstractAsyncDataView extends VerticalLayout {
 
     /** Returns what a component runs when the session has expired: go to the login. */
     protected Runnable getAuthFailureRunnable() {
-        return () -> this.getUI().ifPresent(ui -> ui.navigate(LoginView.class));
+        return () -> this.getUI().ifPresent(LoginView::openAfterExpiry);
     }
 
     /** Creates a styled clickable span for grid cells. */

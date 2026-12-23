@@ -1,29 +1,20 @@
 package de.vptr.midas.gui.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
-import java.util.Objects;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicReference;
 
 import jakarta.ws.rs.ProcessingException;
 
 import org.junit.jupiter.api.Test;
 
-import com.vaadin.flow.server.ErrorEvent;
-import com.vaadin.flow.server.ErrorHandler;
-import com.vaadin.flow.server.VaadinSession;
+import com.vaadin.flow.router.QueryParameters;
 
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
@@ -40,7 +31,7 @@ class MidasErrorHandlerTest extends AbstractUiTestBase {
         MidasErrorHandler.handleInUiContext(ex);
 
         this.notificationMock.verify(() -> NotificationUtil.showError("Operation failed. Please try again."));
-        verify(this.ui, never()).navigate(LoginView.class);
+        verify(this.ui, never()).navigate(eq(LoginView.class), any(QueryParameters.class));
         verify(this.ui, never()).navigate(BackendErrorView.class);
     }
 
@@ -61,7 +52,7 @@ class MidasErrorHandlerTest extends AbstractUiTestBase {
         MidasErrorHandler.handleInUiContext(ex);
 
         this.notificationMock.verify(() -> NotificationUtil.showError("An unexpected error occurred"));
-        verify(this.ui, never()).navigate(LoginView.class);
+        verify(this.ui, never()).navigate(eq(LoginView.class), any(QueryParameters.class));
     }
 
     @Test
@@ -71,7 +62,7 @@ class MidasErrorHandlerTest extends AbstractUiTestBase {
         MidasErrorHandler.handleInUiContext(ex);
 
         this.notificationMock.verify(() -> NotificationUtil.showError("Operation timed out. Please try again."));
-        verify(this.ui, never()).navigate(LoginView.class);
+        verify(this.ui, never()).navigate(eq(LoginView.class), any(QueryParameters.class));
     }
 
     @Test
@@ -91,8 +82,8 @@ class MidasErrorHandlerTest extends AbstractUiTestBase {
 
         MidasErrorHandler.handleInUiContext(ex);
 
-        verify(this.ui).navigate(LoginView.class);
-        this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."));
+        verify(this.ui).navigate(LoginView.class, LoginView.EXPIRED);
+        this.notificationMock.verifyNoInteractions();
     }
 
     @Test
@@ -102,52 +93,7 @@ class MidasErrorHandlerTest extends AbstractUiTestBase {
 
         MidasErrorHandler.handleInUiContext(wrapped);
 
-        verify(this.ui).navigate(LoginView.class);
-    }
-
-    @Test
-    void handleDetached_shouldDispatchToSessionErrorHandler_whenSessionAvailable() {
-        final var session = mock(VaadinSession.class);
-        final var sessionErrorHandler = mock(ErrorHandler.class);
-        final var ex = new RuntimeException("detached");
-
-        lenient().when(session.getErrorHandler()).thenReturn(sessionErrorHandler);
-
-        MidasErrorHandler.handleDetached(ex, session);
-
-        verify(sessionErrorHandler).error(any(ErrorEvent.class));
-    }
-
-    @Test
-    void handleDetached_shouldUnwrapCompletionExceptionBeforeDispatching() {
-        final var session = mock(VaadinSession.class);
-        final var sessionErrorHandler = mock(ErrorHandler.class);
-        final var dispatchedEvent = new AtomicReference<ErrorEvent>();
-        final var rootCause = new ServiceException("detached");
-
-        when(session.getErrorHandler()).thenReturn(sessionErrorHandler);
-        doAnswer(invocation -> {
-            dispatchedEvent.set(invocation.getArgument(0));
-            return null;
-        }).when(sessionErrorHandler).error(any(ErrorEvent.class));
-
-        MidasErrorHandler.handleDetached(new CompletionException(rootCause), session);
-
-        final var event2 = Objects.requireNonNull(dispatchedEvent.get());
-        assertThat(event2.getThrowable()).isSameAs(rootCause);
-    }
-
-    @Test
-    void handleDetached_shouldNotPropagate_whenSessionErrorHandlerThrows() {
-        final var session = mock(VaadinSession.class);
-        final var sessionErrorHandler = mock(ErrorHandler.class);
-
-        when(session.getErrorHandler()).thenReturn(sessionErrorHandler);
-        doThrow(new IllegalStateException("handler failed")).when(sessionErrorHandler).error(any(ErrorEvent.class));
-
-        assertThatCode(() -> MidasErrorHandler.handleDetached(new RuntimeException("detached"), session))
-                .doesNotThrowAnyException();
-        verify(sessionErrorHandler).error(any(ErrorEvent.class));
+        verify(this.ui).navigate(LoginView.class, LoginView.EXPIRED);
     }
 
     @Test
@@ -156,14 +102,6 @@ class MidasErrorHandlerTest extends AbstractUiTestBase {
                 "Saving user failed. Please try again.");
 
         this.notificationMock.verify(() -> NotificationUtil.showError("Saving user failed. Please try again."));
-    }
-
-    @Test
-    void showSanitizedError_shouldKeepAuthMessage_whenAuthenticationException() {
-        MidasErrorHandler.showSanitizedError(new AuthenticationException("token expired"),
-                "Saving user failed. Please try again.");
-
-        this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."));
     }
 
     @Test

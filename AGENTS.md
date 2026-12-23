@@ -374,6 +374,17 @@ commit and run both again, until a final pass succeeds.
     a wrong password never affects a signed-in user.
   - Leave the login page by loading a new page instead of navigating
     (`LoginView.loadPage`), since other views need push.
+  - Changing one's own password renews the session the same way, which ends a
+    copied one (`AuthService.replacePassword`), and its page is loaded anew for
+    the same push reason.
+- **Expired session**: a service call throws `AuthenticationException` when the
+  API answers 401 or the GUI no longer holds the credentials. The answer is the
+  login page with `LoginView.EXPIRED` (`LoginView.openAfterExpiry`), and that
+  page shows the message: after a 401 a notification would be lost, since ending
+  the session reloads the page. Never catch the exception to show a message of
+  your own. A listener, a dialog that opens or a lazy grid can let it pass, and
+  `SessionErrorHandler` takes it; a background load hands it to
+  `MidasErrorHandler`.
 - **Session cookie**: `SessionCookieHardening` sets `HttpOnly`, `SameSite=Lax`
   and, for a request that counts as HTTPS (TLS, or `X-Forwarded-Proto` from the
   proxy), `Secure` on `JSESSIONID`. `quarkus.http.same-site-cookie` does not

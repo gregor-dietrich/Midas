@@ -23,8 +23,6 @@ import com.vaadin.flow.router.Route;
 import de.vptr.midas.gui.component.layout.AsyncSearchLayout;
 import de.vptr.midas.gui.dto.UserGroupResponseDto;
 import de.vptr.midas.gui.dto.UserResponseDto;
-import de.vptr.midas.gui.exception.AuthenticationException;
-import de.vptr.midas.gui.service.AuthService;
 import de.vptr.midas.gui.service.UserGroupService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.LogSanitizer;
@@ -39,9 +37,6 @@ public class UserGroupView extends AbstractAsyncDataView implements BeforeEnterO
 
     @Inject
     transient UserGroupService groupService;
-
-    @Inject
-    transient AuthService authService;
 
     @Inject
     transient UserService userService;
@@ -65,14 +60,6 @@ public class UserGroupView extends AbstractAsyncDataView implements BeforeEnterO
 
     @Override
     public void beforeEnter(final BeforeEnterEvent event) {
-        try {
-            this.authService.requireAuthorizationHeader();
-        } catch (final AuthenticationException e) {
-            LOG.debugf("Authentication required: %s", LogSanitizer.sanitize(e.getMessage()));
-            event.forwardTo(LoginView.class);
-            return;
-        }
-
         this.buildUi();
         this.loadGroupsAsync();
     }

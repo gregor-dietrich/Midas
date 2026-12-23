@@ -14,6 +14,7 @@ import com.vaadin.flow.function.ValueProvider;
 import de.vptr.midas.gui.component.button.RemoveUserButton;
 import de.vptr.midas.gui.dto.UserDto;
 import de.vptr.midas.gui.dto.UserGroupResponseDto;
+import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.service.UserGroupService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
@@ -30,9 +31,7 @@ public class AdminUserGroupMemberPanel extends AbstractUserAssociationPanel<User
     private final transient UserService userService;
 
     /** Creates a new AdminUserGroupMemberPanel. */
-    public AdminUserGroupMemberPanel(final UserGroupService groupService, final UserService userService,
-            final Runnable onAuthFailure) {
-        super(onAuthFailure);
+    public AdminUserGroupMemberPanel(final UserGroupService groupService, final UserService userService) {
         this.groupService = groupService;
         this.userService = userService;
     }
@@ -91,7 +90,7 @@ public class AdminUserGroupMemberPanel extends AbstractUserAssociationPanel<User
                     .collect(Collectors.toList());
 
             Objects.requireNonNull(this.availableUsersCombo).setItems(availableUsers);
-        } catch (final RuntimeException e) {
+        } catch (final ServiceException e) {
             LOG.error("Error loading available users", e);
             NotificationUtil.showError("Error loading available users");
         }

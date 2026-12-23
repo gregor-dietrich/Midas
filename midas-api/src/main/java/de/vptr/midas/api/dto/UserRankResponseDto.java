@@ -26,6 +26,18 @@ public class UserRankResponseDto extends BaseUserRankDto {
      * Creates a new instance with pre-computed user count.
      */
     public UserRankResponseDto(@Nullable final UserRankEntity entity, final long usersCount) {
+        this(entity);
+        if (entity != null) {
+            this.usersCount = usersCount;
+            this.created = entity.created;
+            this.lastEdit = entity.lastEdit;
+        }
+    }
+
+    /**
+     * Creates a new instance with the ID, the name and the permissions only.
+     */
+    public UserRankResponseDto(@Nullable final UserRankEntity entity) {
         if (entity != null) {
             this.publicId = entity.publicId;
             this.name = entity.name;
@@ -55,10 +67,6 @@ public class UserRankResponseDto extends BaseUserRankDto {
             this.userRankAdd = entity.userRankAdd;
             this.userRankDelete = entity.userRankDelete;
             this.userRankEdit = entity.userRankEdit;
-
-            this.usersCount = usersCount;
-            this.created = entity.created;
-            this.lastEdit = entity.lastEdit;
         }
     }
 }

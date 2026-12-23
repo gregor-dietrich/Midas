@@ -1,9 +1,12 @@
 package de.vptr.midas.gui.component.dialog;
 
 import static de.vptr.midas.gui.util.UiTestUtil.findComponents;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -13,14 +16,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.page.Page;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.dom.Element;
 
 import de.vptr.midas.gui.dto.PasswordChangeDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.service.UserService;
-import de.vptr.midas.gui.util.NotificationUtil;
 
 @ExtendWith(MockitoExtension.class)
 class ChangePasswordDialogTest extends AbstractDialogTest {
@@ -37,8 +41,26 @@ class ChangePasswordDialogTest extends AbstractDialogTest {
         findComponents(dialog, PasswordField.class).forEach(field -> field.setValue("Secret123!"));
         findFooterButton(dialog.getElement(), "Change Password").click();
 
-        this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."));
+        this.notificationMock.verifyNoInteractions();
         verify(this.onAuthFailure).run();
+    }
+
+    @Test
+    void save_shouldTurnIntoConfirmationThatOnlyItsButtonLeaves() {
+        final var dialog = new ChangePasswordDialog(this.userService, this.onAuthFailure);
+
+        findComponents(dialog, PasswordField.class).forEach(field -> field.setValue("Secret123!"));
+        findFooterButton(dialog.getElement(), "Change Password").click();
+
+        assertThat(findComponents(dialog, PasswordField.class)).isEmpty();
+        assertThat(dialog.isCloseOnEsc()).isFalse();
+        assertThat(dialog.isCloseOnOutsideClick()).isFalse();
+        final var page = mock(Page.class);
+        final var currentUi = mock(UI.class);
+        when(currentUi.getPage()).thenReturn(page);
+        UI.setCurrent(currentUi);
+        findFooterButton(dialog.getElement(), "OK").click();
+        verify(page).reload();
     }
 
     /** A dialog's footer is not among its child components, only in its element tree. */

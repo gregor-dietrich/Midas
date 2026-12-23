@@ -36,7 +36,8 @@ class UserRankServiceHttpContractTest extends AbstractHttpContractTest {
             "created":"2023-11-05T14:00:00","lastEdit":"2024-04-01T16:45:00"}""";
     private static final String RANKED_USER_JSON = """
             {"publicId":"01HZX3CAROL000000000000001","username":"carol","rankPublicId":"01HZX3RANK0000000000000003",\
-            "rankName":"Moderator","banned":false,"activated":true}""";
+            "rankName":"Moderator","banned":false,"activated":true,"rank":{"publicId":"01HZX3RANK0000000000000003",\
+            "name":"Moderator","adminView":true,"postCommentEdit":true,"userRankEdit":false}}""";
     private static final String UNRANKED_USER_JSON = """
             {"publicId":"01HZX3DAVE0000000000000001","username":"dave","banned":false,"activated":true}""";
     private static final String RANK_REJECTED = """
@@ -58,20 +59,8 @@ class UserRankServiceHttpContractTest extends AbstractHttpContractTest {
         assertThat(request("GET", "/user-ranks").query()).isNull();
     }
 
-    @Test
-    void getRankById_returnsMappedRank_on200() {
-        StubBackend.stub("GET", RANK_PATH, 200, RANK_JSON);
-
-        final var rank = this.rankService.getRankById(RANK_ID);
-
-        assertThat(rank.getPublicId()).isEqualTo(RANK_ID);
-        assertThat(rank.getName()).isEqualTo("Moderator");
-        request("GET", RANK_PATH);
-    }
-
     static Stream<Arguments> missingRankCalls() {
-        return Stream.of(Arguments.of("GET", forRank(s -> s.getRankById(RANK_ID)), "User rank not found"),
-                Arguments.of("PUT", forRank(s -> s.updateRank(existingRank())), "Backend request failed"),
+        return Stream.of(Arguments.of("PUT", forRank(s -> s.updateRank(existingRank())), "Backend request failed"),
                 Arguments.of("DELETE", forRank(s -> s.deleteRank(RANK_ID)), "User rank not found"));
     }
 
@@ -150,15 +139,14 @@ class UserRankServiceHttpContractTest extends AbstractHttpContractTest {
     }
 
     @Test
-    void getCurrentUserRank_fetchesCurrentUserThenTheirRank() {
+    void getCurrentUserRank_takesModeratorRankFromCurrentUser() {
         StubBackend.stub("GET", "/users/me", 200, RANKED_USER_JSON);
-        StubBackend.stub("GET", RANK_PATH, 200, RANK_JSON);
 
         final var rank = this.rankService.getCurrentUserRank();
 
         assertThat(rank.getName()).isEqualTo("Moderator");
-        assertThat(StubBackend.requests()).extracting(StubBackend.Recorded::path).satisfiesExactly(
-                first -> assertThat(first).endsWith("/users/me"), second -> assertThat(second).endsWith(RANK_PATH));
+        assertThat(rank.canAdminView()).isTrue();
+        request("GET", "/users/me");
     }
 
     @Test
@@ -170,23 +158,13 @@ class UserRankServiceHttpContractTest extends AbstractHttpContractTest {
     }
 
     @Test
-    void getCurrentUserRank_returnsEmptyRank_whenRankLookupFails() {
-        StubBackend.stub("GET", "/users/me", 200, RANKED_USER_JSON);
-        StubBackend.stub("GET", RANK_PATH, 404, null);
+    void getCurrentUserRank_logsOutAndThrows_whenCurrentUserIsUnauthorised() {
+        StubBackend.stub("GET", "/users/me", 401, null);
 
-        assertEmptyRank(this.rankService.getCurrentUserRank());
-        assertThat(StubBackend.requests()).hasSize(2);
-    }
+        assertThatThrownBy(() -> this.rankService.getCurrentUserRank()).isInstanceOf(AuthenticationException.class);
 
-    /** The service deliberately swallows an AuthenticationException from the rank lookup, after it has logged out. */
-    @Test
-    void getCurrentUserRank_logsOutButReturnsEmptyRank_whenRankLookupIsUnauthorised() {
-        StubBackend.stub("GET", "/users/me", 200, RANKED_USER_JSON);
-        StubBackend.stub("GET", RANK_PATH, 401, null);
-
-        assertEmptyRank(this.rankService.getCurrentUserRank());
         verify(this.authService).logout();
-        assertThat(StubBackend.requests()).hasSize(2);
+        assertThat(StubBackend.requests()).hasSize(1);
     }
 
     /** A current user the backend does not find yields the empty rank. */

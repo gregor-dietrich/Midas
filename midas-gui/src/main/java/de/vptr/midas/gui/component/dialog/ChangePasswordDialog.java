@@ -1,8 +1,10 @@
 package de.vptr.midas.gui.component.dialog;
 
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.data.binder.Binder;
@@ -11,6 +13,7 @@ import com.vaadin.flow.data.validator.StringLengthValidator;
 
 import de.vptr.midas.gui.dto.PasswordChangeDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
+import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -98,15 +101,27 @@ public class ChangePasswordDialog extends FormDialog {
         if (this.binder.writeBeanIfValid(dto)) {
             try {
                 this.userService.changePassword(dto);
-                NotificationUtil.showSuccess("Password changed successfully");
-                this.close();
+                this.showConfirmation();
             } catch (final AuthenticationException e) {
-                NotificationUtil.showError("Session expired. Please log in again.");
                 this.close();
                 this.onAuthFailure.run();
-            } catch (final Exception e) {
+            } catch (final ServiceException e) {
                 NotificationUtil.showError("Failed to change password: " + e.getMessage());
             }
         }
+    }
+
+    /**
+     * Confirms the change in place of the form. The page has to be loaded anew, since its push is off and may not be
+     * switched on again (see {@code AuthService.renewSession}); a notification would be lost with the page.
+     */
+    private void showConfirmation() {
+        this.removeAll();
+        this.add(new Paragraph("Your password has been changed. Other browsers have to sign in again."));
+        this.getFooter().removeAll();
+        final var okButton = new Button("OK", ignore -> UI.getCurrentOrThrow().getPage().reload());
+        okButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        this.getFooter().add(okButton);
+        this.setCloseOnEsc(false);
     }
 }

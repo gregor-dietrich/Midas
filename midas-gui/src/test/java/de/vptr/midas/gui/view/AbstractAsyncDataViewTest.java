@@ -1,7 +1,11 @@
 package de.vptr.midas.gui.view;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -55,6 +59,16 @@ class AbstractAsyncDataViewTest extends AbstractUiTestBase {
 
         assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
         assertThat(errorRef.get()).isNotNull();
+    }
+
+    @Test
+    void getAuthFailureRunnable_shouldOpenTheLoginAsExpired() {
+        final var view = spy(new TestAsyncDataView());
+        doReturn(Optional.of(this.ui)).when(view).getUI();
+
+        view.getAuthFailureRunnable().run();
+
+        verify(this.ui).navigate(LoginView.class, LoginView.EXPIRED);
     }
 
     @Test

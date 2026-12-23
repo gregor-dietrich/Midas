@@ -2,9 +2,11 @@ package de.vptr.midas.gui.view;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
@@ -12,7 +14,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.vaadin.flow.router.QueryParameters;
+
 import de.vptr.midas.gui.dto.UserRankDto;
+import de.vptr.midas.gui.exception.AuthenticationException;
 
 @ExtendWith(MockitoExtension.class)
 class AdminMainLayoutTest extends AbstractMainLayoutTestBase {
@@ -43,7 +48,7 @@ class AdminMainLayoutTest extends AbstractMainLayoutTestBase {
 
         this.adminMainLayout.beforeEnter(this.event);
 
-        verify(this.event).forwardTo(LoginView.class);
+        verify(this.event).forwardTo(LoginView.class, QueryParameters.empty());
     }
 
     @Test
@@ -73,6 +78,7 @@ class AdminMainLayoutTest extends AbstractMainLayoutTestBase {
         this.adminMainLayout.beforeEnter(this.event);
 
         verify(this.event, never()).forwardTo(any(Class.class));
+        verify(this.event, never()).forwardTo(eq(LoginView.class), any(QueryParameters.class));
         verify(this.event, never()).forwardTo(anyString());
     }
 
@@ -84,5 +90,30 @@ class AdminMainLayoutTest extends AbstractMainLayoutTestBase {
         this.adminMainLayout.beforeEnter(this.event);
 
         verify(this.authService, never()).isAuthenticated();
+    }
+
+    @Test
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    void beforeEnter_shouldNotAskForTheRank_whenSignedOut() {
+        this.adminMainLayout.initialized = false;
+        when(this.event.getNavigationTarget()).thenReturn((Class) AdminHomeView.class);
+
+        this.adminMainLayout.beforeEnter(this.event);
+
+        verify(this.event).forwardTo(LoginView.class, QueryParameters.empty());
+        verifyNoInteractions(this.userRankService);
+    }
+
+    @Test
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    void beforeEnter_shouldExplainTheSignOut_whenTheRankLookupFindsTheSessionExpired() {
+        this.adminMainLayout.initialized = false;
+        when(this.event.getNavigationTarget()).thenReturn((Class) AdminHomeView.class);
+        when(this.authService.isAuthenticated()).thenReturn(true);
+        when(this.userRankService.getCurrentUserRank()).thenThrow(new AuthenticationException("Session expired"));
+
+        this.adminMainLayout.beforeEnter(this.event);
+
+        verify(this.event).forwardTo(LoginView.class, LoginView.EXPIRED);
     }
 }

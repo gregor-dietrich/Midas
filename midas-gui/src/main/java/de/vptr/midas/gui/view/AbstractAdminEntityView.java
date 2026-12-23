@@ -212,8 +212,7 @@ public abstract class AbstractAdminEntityView<T> extends AbstractAsyncDataView i
             NotificationUtil.showSuccess(this.getEntityNameSingle() + " deleted successfully");
             this.setupLazyDataProvider();
         } catch (final AuthenticationException e) {
-            NotificationUtil.showError("Session expired. Please log in again.");
-            this.getUI().ifPresent(ui -> ui.navigate(LoginView.class));
+            this.getUI().ifPresent(LoginView::openAfterExpiry);
         } catch (final ServiceException e) {
             NotificationUtil.showError(e,
                     "Deleting " + this.getEntityNameSingle().toLowerCase(Locale.ROOT) + " failed. Please try again.");

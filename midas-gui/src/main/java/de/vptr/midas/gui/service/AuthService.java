@@ -5,6 +5,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import jakarta.annotation.Nullable;
@@ -80,8 +81,18 @@ public class AuthService {
      * @throws IllegalStateException
      *             if there is no current request, response, session or page, or the session has already ended
      */
-    @SuppressWarnings("removal")
     public String renewSession() {
+        final var ticket = UUID.randomUUID().toString();
+        this.renewServletSession(session -> TICKET_ATTRIBUTE.write(session, ticket));
+        return ticket;
+    }
+
+    /**
+     * Does what {@link #renewSession()} describes, apart from the ticket. {@code whileLocked} changes the session once
+     * it has moved, under the same lock and before the other pages are closed.
+     */
+    @SuppressWarnings("removal")
+    private void renewServletSession(final Consumer<VaadinSession> whileLocked) {
         final var request = VaadinServletRequest.getCurrent();
         final var session = VaadinSession.getCurrent();
         final var currentUi = UI.getCurrent();
@@ -89,18 +100,16 @@ public class AuthService {
             throw new IllegalStateException("Renewing the session needs a current request, response, session and page");
         }
 
-        return withSessionLock(session, () -> {
+        withSessionLock(session, () -> {
             if (session.getState() != VaadinSessionState.OPEN) {
                 throw new IllegalStateException("The session has already ended");
             }
             currentUi.getPushConfiguration().setPushMode(PushMode.DISABLED);
             VaadinService.reinitializeSession(request);
-            final var ticket = UUID.randomUUID().toString();
-            TICKET_ATTRIBUTE.write(session, ticket);
+            whileLocked.accept(session);
 
             List.copyOf(session.getUIs()).stream().filter(ui -> !ui.equals(currentUi))
                     .forEach(ui -> ui.accessSynchronously(ui::close));
-            return ticket;
         });
     }
 
@@ -129,8 +138,7 @@ public class AuthService {
         }
 
         try {
-            final var authHeader = "Basic "
-                    + Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
+            final var authHeader = basicAuthHeader(username, password);
 
             this.authClient.validateCredentials(authHeader);
 
@@ -168,6 +176,11 @@ public class AuthService {
         return AuthResultDto.backendUnavailable();
     }
 
+    private static String basicAuthHeader(final String username, final String password) {
+        return "Basic "
+                + Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
+    }
+
     private static boolean isBlank(@Nullable final String value) {
         return value == null || value.trim().isEmpty();
     }
@@ -190,6 +203,27 @@ public class AuthService {
             TICKET_ATTRIBUTE.clear(session);
             return true;
         });
+    }
+
+    /**
+     * Keeps the session signed in after its user has changed the password: the stored header holds the old one. The
+     * session moves on as {@link #renewSession()} describes, so that a copy of its cookie no longer signs anyone in.
+     * Call it in the request of the click, and load the current page anew afterwards, as its push is switched off. Does
+     * nothing if the session is not signed in.
+     *
+     * @throws IllegalStateException
+     *             under the conditions of {@link #renewSession()}, if the session is signed in
+     */
+    public void replacePassword(final String newPassword) {
+        final var session = VaadinSession.getCurrent();
+        if (session == null) {
+            return;
+        }
+        withSessionLock(session,
+                () -> USERNAME_ATTRIBUTE.read(session, LOG)
+                        .ifPresent(username -> SESSION_ID_ATTRIBUTE.read(session, LOG).ifPresent(
+                                sessionId -> this.renewServletSession(ignore -> this.sessionAuthorizationStore
+                                        .replaceAuthorization(sessionId, basicAuthHeader(username, newPassword))))));
     }
 
     /** Logs out the current user. */

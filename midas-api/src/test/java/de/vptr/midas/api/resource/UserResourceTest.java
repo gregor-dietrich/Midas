@@ -28,6 +28,9 @@ import static de.vptr.midas.api.util.TestUtil.testUnauthorizedPost;
 import static de.vptr.midas.api.util.TestUtil.testUnauthorizedPut;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 import java.util.List;
@@ -86,6 +89,42 @@ class UserResourceTest {
     @Test
     void testGetCurrentUser_authorized() {
         testAuthorizedGetWithExistingResource(ENDPOINT_URL + "/me");
+    }
+
+    @Test
+    void testGetCurrentUser_returnsOwnRankWithoutItsUsageAndEditData() {
+        authenticatedJsonRequest("moderator", "moderator").when().get(ENDPOINT_URL + "/me").then().statusCode(200)
+                .body("rank.publicId", notNullValue()).body("rank.name", equalTo("Moderator"))
+                .body("rank.adminView", equalTo(true)).body("rank.postCommentEdit", equalTo(true))
+                .body("rank.userRankEdit", equalTo(false)).body("rank.usersCount", nullValue())
+                .body("rank.created", nullValue()).body("rank.lastEdit", nullValue());
+    }
+
+    @Test
+    void testGetCurrentUser_returnsGuestRankWithoutAdminView() {
+        authenticatedGuestRequest().when().get(ENDPOINT_URL + "/me").then().statusCode(200).body("rank.adminView",
+                equalTo(false));
+    }
+
+    @Test
+    void testGetCurrentUser_doesNotOpenTheOwnRankEndpoint() {
+        final String rankId = authenticatedJsonRequest("moderator", "moderator").when().get(ENDPOINT_URL + "/me").then()
+                .statusCode(200).extract().path("rankPublicId");
+        authenticatedJsonRequest("moderator", "moderator").when().get("/api/v1/user-ranks/" + rankId).then()
+                .statusCode(403);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", "/search?query=moderator" })
+    void testUserLists_leaveOutTheRank(final String path) {
+        authenticatedRequest().when().get(ENDPOINT_URL + path).then().statusCode(200).body("size()", greaterThan(0))
+                .body("rank", everyItem(nullValue()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "/" + ADMIN_ID, "/username/moderator" })
+    void testSingleUsers_leaveOutTheRank(final String path) {
+        authenticatedRequest().when().get(ENDPOINT_URL + path).then().statusCode(200).body("rank", nullValue());
     }
 
     @Test

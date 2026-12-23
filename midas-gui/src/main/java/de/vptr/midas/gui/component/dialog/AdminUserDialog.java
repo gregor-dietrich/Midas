@@ -26,7 +26,6 @@ import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.data.validator.RegexpValidator;
 import com.vaadin.flow.data.validator.StringLengthValidator;
-import com.vaadin.flow.router.QueryParameters;
 
 import de.vptr.midas.gui.dto.UserDto;
 import de.vptr.midas.gui.dto.UserRankResponseDto;
@@ -289,7 +288,6 @@ public class AdminUserDialog extends FormDialog {
             this.passwordDialog.close();
 
         } catch (final AuthenticationException e) {
-            NotificationUtil.showError("Session expired. Please log in again.");
             this.onAuthFailure.run();
         } catch (final ServiceException e) {
             NotificationUtil.showError(e, "Changing password failed. Please try again.");
@@ -318,8 +316,7 @@ public class AdminUserDialog extends FormDialog {
                     this.close();
                     this.authService.logout();
                     // Ending the session reloads the page, which drops a notification, so the login page shows it
-                    UI.getCurrentOrThrow().navigate(LoginView.class,
-                            QueryParameters.of(LoginView.RENAMED_PARAMETER, ""));
+                    UI.getCurrentOrThrow().navigate(LoginView.class, LoginView.RENAMED);
                     return;
                 }
                 NotificationUtil.showSuccess("User updated successfully");
@@ -331,7 +328,6 @@ public class AdminUserDialog extends FormDialog {
         } catch (final ValidationException e) {
             NotificationUtil.showError("Please check the form for errors");
         } catch (final AuthenticationException e) {
-            NotificationUtil.showError("Session expired. Please log in again.");
             this.onAuthFailure.run();
         } catch (final ServiceException e) {
             NotificationUtil.showError(e, "Saving user failed. Please try again.");

@@ -97,6 +97,12 @@ public final class SessionAuthorizationStore {
         return this.decrypt(entry.authorizationHeader());
     }
 
+    /** Replaces the authorization header stored for the given session id, if there still is one. */
+    public void replaceAuthorization(final String sessionId, final String authorizationHeader) {
+        this.cache.asMap().computeIfPresent(sessionId,
+                (ignore, entry) -> new AuthorizationEntry(this.encrypt(authorizationHeader), entry.expiresAt()));
+    }
+
     /**
      * Removes stored authorization for the given session id.
      *

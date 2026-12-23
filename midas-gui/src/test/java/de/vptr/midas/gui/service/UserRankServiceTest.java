@@ -3,7 +3,6 @@ package de.vptr.midas.gui.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.refEq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -11,8 +10,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
-
-import jakarta.ws.rs.WebApplicationException;
 
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.Test;
@@ -23,8 +20,8 @@ import org.mockito.Mock;
 import com.vaadin.flow.server.VaadinSession;
 
 import de.vptr.midas.gui.client.UserRankClient;
-import de.vptr.midas.gui.client.UserRankClient.GetRankRequest;
 import de.vptr.midas.gui.dto.UserRankDto;
+import de.vptr.midas.gui.dto.UserRankResponseDto;
 import de.vptr.midas.gui.util.AbstractSessionServiceTestBase;
 import de.vptr.midas.gui.util.MockDataUtil;
 
@@ -47,9 +44,9 @@ class UserRankServiceTest extends AbstractSessionServiceTestBase {
     @InjectMocks
     UserRankService userRankService;
 
-    private void givenCurrentUserWithRank(final String rankPublicId) {
-        when(this.userService.getCurrentUser()).thenReturn(Optional.of(
-                MockDataUtil.createUserResponseDto("1", "testuser", "test@example.com").rankPublicId(rankPublicId)));
+    private void givenCurrentUserWithRank(final UserRankResponseDto rank) {
+        when(this.userService.getCurrentUser()).thenReturn(
+                Optional.of(MockDataUtil.createUserResponseDto("1", "testuser", "test@example.com").rank(rank)));
     }
 
     @Test
@@ -79,9 +76,7 @@ class UserRankServiceTest extends AbstractSessionServiceTestBase {
     void getCurrentUserRank_replacesExpiredCache_withMappedFreshRank() {
         when(this.vaadinSession.getAttribute(RANK)).thenReturn(MockDataUtil.createUserRankDto());
         when(this.vaadinSession.getAttribute(RANK_TIMESTAMP)).thenReturn(System.currentTimeMillis() - 10 * 60 * 1000L);
-        givenCurrentUserWithRank("fresh-rank");
-        when(this.userRankClient.getRank(refEq(GetRankRequest.newInstance().publicId("fresh-rank"))))
-                .thenReturn(MockDataUtil.createUserRankResponseDto().publicId("fresh-rank").adminView(true));
+        givenCurrentUserWithRank(MockDataUtil.createUserRankResponseDto().publicId("fresh-rank").adminView(true));
 
         final var result = this.userRankService.getCurrentUserRank();
 
@@ -96,9 +91,7 @@ class UserRankServiceTest extends AbstractSessionServiceTestBase {
 
     @Test
     void getCurrentUserRank_cachesFreshRank_whenCacheIsEmpty() {
-        givenCurrentUserWithRank("1");
-        when(this.userRankClient.getRank(refEq(GetRankRequest.newInstance().publicId("1"))))
-                .thenReturn(MockDataUtil.createUserRankResponseDto());
+        givenCurrentUserWithRank(MockDataUtil.createUserRankResponseDto());
 
         final var result = this.userRankService.getCurrentUserRank();
 
@@ -119,35 +112,19 @@ class UserRankServiceTest extends AbstractSessionServiceTestBase {
     @Test
     void getCurrentUserRank_fetchesWithoutCaching_whenThereIsNoSession() {
         this.vaadinSessionMock.when(VaadinSession::getCurrent).thenReturn(null);
-        givenCurrentUserWithRank("1");
-        when(this.userRankClient.getRank(refEq(GetRankRequest.newInstance().publicId("1"))))
-                .thenReturn(MockDataUtil.createUserRankResponseDto());
+        givenCurrentUserWithRank(MockDataUtil.createUserRankResponseDto());
 
         assertThat(this.userRankService.getCurrentUserRank().canAddUser()).isTrue();
     }
 
     @Test
-    @SuppressWarnings("NullAway")
     void getCurrentUserRank_returnsEmptyRank_whenUserHasNoRank() {
-        when(this.userService.getCurrentUser()).thenReturn(Optional
-                .of(MockDataUtil.createUserResponseDto("1", "testuser", "test@example.com").rankPublicId(null)));
+        when(this.userService.getCurrentUser())
+                .thenReturn(Optional.of(MockDataUtil.createUserResponseDto("1", "testuser", "test@example.com")));
 
         assertThat(this.userRankService.getCurrentUserRank()).isInstanceOf(UserRankDto.class)
                 .extracting(UserRankDto::getPublicId).isNull();
         verifyNoInteractions(this.userRankClient);
-    }
-
-    @Test
-    void getCurrentUserRank_returnsEmptyRank_whenRankLookupFails() {
-        givenCurrentUserWithRank("1");
-        when(this.userRankClient.getRank(refEq(GetRankRequest.newInstance().publicId("1"))))
-                .thenThrow(new WebApplicationException(500));
-
-        assertThat(this.userRankService.getCurrentUserRank()).extracting(UserRankDto::canAdminView,
-                UserRankDto::hasAnyPagePermission, UserRankDto::hasAnyPostPermission,
-                UserRankDto::hasAnyPostCategoryPermission, UserRankDto::hasAnyPostCommentPermission,
-                UserRankDto::hasAnyUserPermission, UserRankDto::hasAnyUserGroupPermission,
-                UserRankDto::hasAnyUserAccountPermission, UserRankDto::hasAnyUserRankPermission).containsOnly(false);
     }
 
     @Test

@@ -10,8 +10,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.Timeout;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vaadin.flow.server.ServiceInitEvent;
 import com.vaadin.flow.server.WrappedSession;
@@ -41,7 +44,8 @@ import io.quarkus.test.junit.QuarkusTest;
 
 /**
  * Signs in the way a browser does, with the requests Vaadin's client sends, and pins what {@link LoginView} and
- * {@link AuthService} do to the servlet session: each credential check starts with a new ID and closes the other pages.
+ * {@link AuthService} do to the servlet session: each credential check starts with a new ID and closes the other pages,
+ * and so does changing one's own password, once the API has accepted it.
  *
  * <p>
  * {@link Page#awaitResult()} polls for the result of a check, as the browser does. No assertion compares session IDs
@@ -55,6 +59,9 @@ class SignInHttpTest {
     private static final String USERNAME = "member";
     private static final String WELCOME = "Welcome, " + USERNAME + "!";
     private static final String AUTH = "/auth";
+    private static final String PASSWORD_CHANGE = "/users/me/password";
+    private static final String NEW_PASSWORD = "Néw#Secret:1";
+    private static final String CHANGED = "Your password has been changed.";
 
     /** How long a slow check takes: long enough to open another page and click there meanwhile. */
     private static final Duration SLOW = Duration.ofSeconds(2);
@@ -175,6 +182,79 @@ class SignInHttpTest {
         assertThat(browser.isSignedIn()).as("signed in by the overtaken check").isFalse();
     }
 
+    /** No view catches the failed request of a lazy grid, which Vaadin sends while it writes the response. */
+    @Test
+    void sessionExpiredInLazyGrid_opensTheLoginPageWithItsMessage() throws Exception {
+        StubBackend.stub("HEAD", AUTH, 200, null);
+        final var browser = new Browser(this.root);
+        final var loginPage = browser.openLogin();
+        loginPage.signIn("right");
+        loginPage.awaitResult();
+        StubBackend.stub("GET", "/posts/published", 401, null);
+
+        final var posts = new Page(browser, "posts");
+
+        assertThat(posts.content).contains("login?expired", "Session expired. Please log in again.");
+        assertThat(browser.isSignedIn()).as("still signed in").isFalse();
+    }
+
+    @Test
+    void passwordChange_movesTheUserToNewSession_andClosesTheOtherPages() throws Exception {
+        final var browser = new Browser(this.root);
+        final var page = openOwnUserPage(browser);
+        StubBackend.stub("POST", PASSWORD_CHANGE, 200, null);
+        final var otherPage = browser.openLogin();
+        final var holderOfTheOldId = new Browser(browser);
+
+        final var answer = page.changePassword("right", NEW_PASSWORD);
+
+        assertThat(browser.hasSameSessionAs(holderOfTheOldId)).as("session ID kept by the change").isFalse();
+        assertThat(holderOfTheOldId.isSignedIn()).as("old ID signed in").isFalse();
+        assertThat(answer).contains(CHANGED);
+        assertThat(otherPage.isGone()).as("other page closed").isTrue();
+        assertThat(StubBackend.requests()).filteredOn(request -> request.path().endsWith(PASSWORD_CHANGE))
+                .extracting(StubBackend.Recorded::authorization).containsExactly(credentials("right"));
+        assertThat(browser.isSignedIn()).as("new ID signed in").isTrue();
+        assertThat(StubBackend.requests().getLast()).extracting(StubBackend.Recorded::authorization)
+                .isEqualTo(credentials(NEW_PASSWORD));
+    }
+
+    @Test
+    void refusedPasswordChange_keepsTheSession_andTheDialog() throws Exception {
+        final var browser = new Browser(this.root);
+        final var page = openOwnUserPage(browser);
+        StubBackend.stub("POST", PASSWORD_CHANGE, 422, "{\"message\":\"Current password is incorrect\"}");
+        final var before = new Browser(browser);
+
+        final var answer = page.changePassword("wrong", NEW_PASSWORD);
+
+        assertThat(answer).contains("Failed to change password: Current password is incorrect").doesNotContain(CHANGED);
+        assertThat(browser.hasSameSessionAs(before)).as("session ID kept").isTrue();
+        assertThat(browser.isSignedIn()).as("still signed in").isTrue();
+        StubBackend.stub("POST", PASSWORD_CHANGE, 200, null);
+        assertThat(page.click("Change Password")).as("answer of the dialog, still open").contains(CHANGED);
+    }
+
+    /** Signs in and opens the user's own detail page, which offers to change the password. */
+    private static Page openOwnUserPage(final Browser browser) throws IOException, InterruptedException {
+        StubBackend.stub("HEAD", AUTH, 200, null);
+        StubBackend.stub("GET", "/users/username/" + USERNAME, 200,
+                "{\"publicId\":\"1\",\"username\":\"" + USERNAME + "\"}");
+        StubBackend.stub("GET", "/user-groups/user/1", 200, "[]");
+        final var loginPage = browser.openLogin();
+        loginPage.signIn("right");
+        loginPage.awaitResult();
+
+        final var page = new Page(browser, "users/" + USERNAME);
+        page.awaitText("Change Password");
+        return page;
+    }
+
+    private static String credentials(final String password) {
+        return "Basic "
+                + Base64.getEncoder().encodeToString((USERNAME + ":" + password).getBytes(StandardCharsets.UTF_8));
+    }
+
     private static List<String> sessionCookies(final HttpResponse<String> response) {
         return response.headers().allValues("Set-Cookie").stream().filter(value -> value.startsWith("JSESSIONID="))
                 .toList();
@@ -225,7 +305,7 @@ class SignInHttpTest {
         }
 
         Page openLogin() throws IOException, InterruptedException {
-            return new Page(this);
+            return new Page(this, "login");
         }
 
         /** Tells which page {@code /login} leads to in a new tab: a signed-in user gets the start page. */
@@ -253,7 +333,7 @@ class SignInHttpTest {
         }
     }
 
-    /** A browser page on {@code /login}, reduced to the part of Vaadin's UIDL protocol a sign-in takes. */
+    /** A browser page, reduced to the part of Vaadin's UIDL protocol these tests take. */
     private static final class Page {
 
         private static final int ROOT_NODE = 1;
@@ -261,23 +341,23 @@ class SignInHttpTest {
         private final Browser browser;
         private final int uiId;
         private final String csrfToken;
-        private final JsonNode changes;
+        private final ArrayNode changes = JSON.createArrayNode();
         private final String content;
         private int syncId;
         private int clientId;
 
-        Page(final Browser browser) throws IOException, InterruptedException {
+        Page(final Browser browser, final String location) throws IOException, InterruptedException {
             this.browser = browser;
-            final var config = JSON.readTree(browser.send("v-r=init&location=login", null).body()).path("appConfig");
+            final var config =
+                    JSON.readTree(browser.send("v-r=init&location=" + location, null).body()).path("appConfig");
             this.uiId = config.path("v-uiId").intValue();
             this.csrfToken = config.path("uidl").path("Vaadin-Security-Key").textValue();
 
             // The init response holds an empty page. The client then asks for the view of its location.
             final var navigation = event(ROOT_NODE, "ui-navigate");
-            navigation.putObject("data").put("route", "login").put("query", "").put("appShellTitle", "")
+            navigation.putObject("data").put("route", location).put("query", "").put("appShellTitle", "")
                     .put("trigger", "").putNull("historyState");
             this.content = this.send(navigation).body();
-            this.changes = JSON.readTree(this.content).path("changes");
         }
 
         /** Types into both fields and clicks Login; returns the response to that request, not the check's result. */
@@ -285,6 +365,29 @@ class SignInHttpTest {
             return this.send(typing(this.nodeWith("label", "Username"), USERNAME),
                     typing(this.nodeWith("label", "Password"), password),
                     event(this.parentOf(this.nodeWith("text", "Login")), "click"));
+        }
+
+        /** Clicks the button with this text, the one added last; returns the response. */
+        String click(final String text) throws IOException, InterruptedException {
+            return this.send(event(this.parentOf(this.nodeWith("text", text)), "click")).body();
+        }
+
+        /** Opens the dialog, fills it in and submits it; returns the response to that click. */
+        String changePassword(final String current, final String changed) throws IOException, InterruptedException {
+            this.click("Change Password");
+            this.send(typing(this.nodeWith("label", "Current Password"), current),
+                    typing(this.nodeWith("label", "New Password"), changed),
+                    typing(this.nodeWith("label", "Confirm New Password"), changed));
+            return this.click("Change Password");
+        }
+
+        /** Sends empty requests until the page has this text, as data loaded in the background arrives. */
+        void awaitText(final String text) throws IOException, InterruptedException {
+            while (StreamSupport.stream(this.changes.spliterator(), false)
+                    .noneMatch(change -> text.equals(change.path("value").asText()))) {
+                Thread.sleep(50);
+                this.send();
+            }
         }
 
         /** Sends empty requests until one brings changes, which are those the finished check made to the page. */
@@ -311,6 +414,7 @@ class SignInHttpTest {
             final var answer = JSON.readTree(response.body());
             this.syncId = answer.path("syncId").intValue();
             this.clientId = answer.path("clientId").intValue();
+            answer.path("changes").forEach(this.changes::add);
             return response;
         }
 
@@ -336,7 +440,8 @@ class SignInHttpTest {
         }
 
         private int node(final Predicate<JsonNode> matching, final String what) {
-            return StreamSupport.stream(this.changes.spliterator(), false).filter(matching).findFirst()
+            return StreamSupport.stream(this.changes.spliterator(), false).filter(matching)
+                    .reduce((older, newer) -> newer)
                     .orElseThrow(() -> new AssertionError("The page has no node with " + what)).path("node").intValue();
         }
     }

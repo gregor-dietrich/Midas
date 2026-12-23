@@ -33,7 +33,6 @@ import de.vptr.midas.gui.client.UserClient;
 import de.vptr.midas.gui.client.UserGroupClient;
 import de.vptr.midas.gui.client.UserGroupClient.GetGroupRequest;
 import de.vptr.midas.gui.client.UserRankClient;
-import de.vptr.midas.gui.client.UserRankClient.GetRankRequest;
 import de.vptr.midas.gui.exception.ServiceException;
 
 /** Every service reports an unreachable backend the same way; the stub backend cannot simulate that cheaply. */
@@ -140,8 +139,8 @@ class ServiceConnectionFailureTest {
             when(t.groupClient.getGroup(refEq(GetGroupRequest.newInstance().publicId("1")))).thenThrow(t.refused);
             t.groupService.getGroupById("1");
         }), call("ranks", t -> {
-            when(t.userRankClient.getRank(refEq(GetRankRequest.newInstance().publicId("1")))).thenThrow(t.refused);
-            t.userRankService.getRankById("1");
+            when(t.userRankClient.getAllRanks()).thenThrow(t.refused);
+            t.userRankService.getAllRanks();
         }));
     }
 

@@ -16,6 +16,7 @@ import de.vptr.midas.gui.component.button.RemoveUserButton;
 import de.vptr.midas.gui.dto.AccountDto;
 import de.vptr.midas.gui.dto.AccountResponseDto;
 import de.vptr.midas.gui.dto.UserResponseDto;
+import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.service.AccountService;
 import de.vptr.midas.gui.service.UserService;
 import de.vptr.midas.gui.util.NotificationUtil;
@@ -32,9 +33,7 @@ public class AdminAccountUserPanel extends AbstractUserAssociationPanel<AccountD
     private final transient UserService userService;
 
     /** Creates a new AdminAccountUserPanel. */
-    public AdminAccountUserPanel(final AccountService accountService, final UserService userService,
-            final Runnable onAuthFailure) {
-        super(onAuthFailure);
+    public AdminAccountUserPanel(final AccountService accountService, final UserService userService) {
         this.accountService = accountService;
         this.userService = userService;
     }
@@ -117,7 +116,7 @@ public class AdminAccountUserPanel extends AbstractUserAssociationPanel<AccountD
 
             return users.stream().filter(user -> !currentUserIds.contains(user.getPublicId())).skip(query.getOffset())
                     .limit(query.getLimit());
-        } catch (final RuntimeException e) {
+        } catch (final ServiceException e) {
             LOG.error("Error loading available users", e);
             return Stream.empty();
         }

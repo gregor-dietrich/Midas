@@ -42,7 +42,7 @@ public final class NotificationUtil {
      * @param throwable
      *            The exception to sanitize and log
      * @param fallbackMessage
-     *            The safe fallback message to show for non-auth errors
+     *            The safe fallback message to show
      */
     public static void showError(@Nullable final Throwable throwable, final String fallbackMessage) {
         MidasErrorHandler.showSanitizedError(throwable, fallbackMessage);

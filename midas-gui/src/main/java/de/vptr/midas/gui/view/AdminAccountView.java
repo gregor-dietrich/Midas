@@ -86,9 +86,9 @@ public class AdminAccountView extends AbstractAdminEntityView<AccountResponseDto
 
     @Override
     protected void initAdditionalComponents() {
-        final Runnable onAuthFailure = this.getAuthFailureRunnable();
-        this.accountDialog = new AdminAccountDialog(this.accountService, this::setupLazyDataProvider, onAuthFailure);
-        this.userPanel = new AdminAccountUserPanel(this.accountService, this.userService, onAuthFailure);
+        this.accountDialog =
+                new AdminAccountDialog(this.accountService, this::setupLazyDataProvider, this.getAuthFailureRunnable());
+        this.userPanel = new AdminAccountUserPanel(this.accountService, this.userService);
     }
 
     @Override

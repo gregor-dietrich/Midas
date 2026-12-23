@@ -122,6 +122,27 @@ class LoginViewTest {
                 times(messages));
     }
 
+    @ParameterizedTest
+    @CsvSource({ "login?expired, 1", "login, 0" })
+    void beforeEnter_shouldExplainTheSignOut_onlyAfterExpiry(final String location, final int messages) {
+        final var event = mock(BeforeEnterEvent.class);
+        when(event.getLocation()).thenReturn(new Location(location));
+
+        this.loginView.beforeEnter(event);
+
+        this.notificationMock.verify(() -> NotificationUtil.showError("Session expired. Please log in again."),
+                times(messages));
+    }
+
+    @Test
+    void openAfterExpiry_shouldNavigateWithTheParameter() {
+        final var ui = UI.getCurrentOrThrow();
+
+        LoginView.openAfterExpiry(ui);
+
+        verify(ui).navigate(LoginView.class, LoginView.EXPIRED);
+    }
+
     @Test
     void click_shouldRenewTheSession_beforeItChecksTheCredentials() {
         when(this.authService.renewSession()).thenReturn(TICKET);

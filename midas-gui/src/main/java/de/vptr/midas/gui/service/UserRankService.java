@@ -14,13 +14,10 @@ import com.vaadin.flow.server.VaadinSession;
 
 import de.vptr.midas.gui.client.UserRankClient;
 import de.vptr.midas.gui.client.UserRankClient.DeleteRankRequest;
-import de.vptr.midas.gui.client.UserRankClient.GetRankRequest;
 import de.vptr.midas.gui.client.UserRankClient.SearchRanksRequest;
 import de.vptr.midas.gui.client.UserRankClient.UpdateRankRequest;
 import de.vptr.midas.gui.dto.UserRankDto;
 import de.vptr.midas.gui.dto.UserRankResponseDto;
-import de.vptr.midas.gui.exception.AuthenticationException;
-import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.util.LogSanitizer;
 import de.vptr.midas.gui.util.ServiceHelper;
 
@@ -72,28 +69,22 @@ public class UserRankService {
             return emptyRank;
         }
 
-        final var user = currentUser.get();
-        final var rankPublicId = user.getRankPublicId();
-        if (rankPublicId == null) {
+        final var rank = currentUser.get().getRank();
+        if (rank == null) {
             LOG.warn("User has no rank assigned for permission check");
             return emptyRank;
         }
 
-        try {
-            final var userRank = UserRankDto.from(this.getRankById(rankPublicId));
+        final var userRank = UserRankDto.from(rank);
 
-            // Cache the result in session
-            if (session != null) {
-                CURRENT_USER_RANK_ATTRIBUTE.write(session, userRank);
-                CURRENT_USER_RANK_TIMESTAMP_ATTRIBUTE.write(session, System.currentTimeMillis());
-                LOG.debug("Cached user rank data");
-            }
-
-            return userRank;
-        } catch (final AuthenticationException | ServiceException e) {
-            LOG.errorf(e, "Error fetching user rank for permission check: %s", LogSanitizer.sanitize(e.getMessage()));
-            return emptyRank;
+        // Cache the result in session
+        if (session != null) {
+            CURRENT_USER_RANK_ATTRIBUTE.write(session, userRank);
+            CURRENT_USER_RANK_TIMESTAMP_ATTRIBUTE.write(session, System.currentTimeMillis());
+            LOG.debug("Cached user rank data");
         }
+
+        return userRank;
     }
 
     private static Optional<UserRankDto> readValidCachedRank(final VaadinSession session) {
@@ -122,17 +113,6 @@ public class UserRankService {
             CURRENT_USER_RANK_TIMESTAMP_ATTRIBUTE.clear(session);
             LOG.trace("Cleared cached user rank");
         }
-    }
-
-    /** Returns the rank by id. */
-    public UserRankResponseDto getRankById(final String id) {
-        LOG.infof("Getting user rank by id: %s", LogSanitizer.sanitize(id));
-        final var rank = ServiceHelper
-                .executeOptional(() -> this.userRankClient.getRank(GetRankRequest.newInstance().publicId(id)),
-                        this.authService, LOG, "getting user rank " + id)
-                .orElseThrow(() -> new ServiceException("User rank not found"));
-        LOG.infof("Successfully retrieved user rank: %s", LogSanitizer.sanitize(rank.getName()));
-        return rank;
     }
 
     /** Creates a new rank. */

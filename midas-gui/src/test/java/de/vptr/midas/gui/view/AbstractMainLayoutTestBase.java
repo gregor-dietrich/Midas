@@ -2,8 +2,6 @@ package de.vptr.midas.gui.view;
 
 import static org.mockito.Mockito.lenient;
 
-import java.lang.reflect.Field;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mock;
 
@@ -30,13 +28,10 @@ public abstract class AbstractMainLayoutTestBase {
 
     protected abstract AbstractMainLayoutBase getLayout();
 
-    @SuppressWarnings("PMD.AvoidAccessibilityAlteration")
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
         lenient().when(this.themeService.getCurrentTheme()).thenReturn(ThemeService.Theme.LIGHT);
-        // Skip Vaadin component initialization which requires VaadinService
-        final Field initialized = AbstractMainLayoutBase.class.getDeclaredField("initialized");
-        initialized.setAccessible(true);
-        initialized.setBoolean(this.getLayout(), true);
+        // Skip Vaadin component initialization unless a test asks for it
+        this.getLayout().initialized = true;
     }
 }

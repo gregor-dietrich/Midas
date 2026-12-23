@@ -135,8 +135,7 @@ public class AdminPostCategoryView extends AbstractPostCategoryBaseView {
             NotificationUtil.showSuccess("Category deleted successfully");
             this.loadCategoriesAsync();
         } catch (final AuthenticationException e) {
-            NotificationUtil.showError("Session expired. Please log in again.");
-            this.getUI().ifPresent(ui -> ui.navigate(LoginView.class));
+            this.getUI().ifPresent(LoginView::openAfterExpiry);
         } catch (final ServiceException e) {
             NotificationUtil.showError(e, "Deleting category failed. Please try again.");
         } catch (final RuntimeException e) {
