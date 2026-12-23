@@ -297,7 +297,7 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
                 this.postService.createPost(postDto, Objects.requireNonNull(this.testUser.username));
 
         final var commentDto = ServiceTestDataBuilder.createUniquePostCommentDto("Comment", unpublishedPost.publicId);
-        final var exception = assertThrows(WebApplicationException.class, () -> this.postCommentService
+        final var exception = assertThrows(ValidationException.class, () -> this.postCommentService
                 .createComment(commentDto, Objects.requireNonNull(this.testUser.username)));
         assertEquals("Cannot add comment to an unpublished post.", exception.getMessage());
     }
@@ -313,7 +313,7 @@ class PostCommentServiceTest extends AbstractIntegrationTest {
 
         final var commentDto =
                 ServiceTestDataBuilder.createUniquePostCommentDto("Comment", nonCommentablePost.publicId);
-        final var exception = assertThrows(WebApplicationException.class, () -> this.postCommentService
+        final var exception = assertThrows(ValidationException.class, () -> this.postCommentService
                 .createComment(commentDto, Objects.requireNonNull(this.testUser.username)));
         assertEquals("Comments are not allowed on this post.", exception.getMessage());
     }

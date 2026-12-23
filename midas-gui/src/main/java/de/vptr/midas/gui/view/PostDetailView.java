@@ -57,6 +57,9 @@ public class PostDetailView extends AbstractAuthenticatedParameterView {
 
     private final VerticalLayout commentsContainer = new VerticalLayout();
 
+    private int startedCommentLoads;
+    private int shownCommentLoad;
+
     @Override
     protected void onAttach(final AttachEvent attachEvent) {
         super.onAttach(attachEvent);
@@ -93,6 +96,10 @@ public class PostDetailView extends AbstractAuthenticatedParameterView {
         }
 
         this.removeAll();
+        // The router reuses this view for another post: drop the previous one's comments, those still loading included.
+        this.currentPostId = null;
+        this.commentsContainer.removeAll();
+        this.shownCommentLoad = this.startedCommentLoads;
         this.loadPostAsync();
     }
 
@@ -173,12 +180,25 @@ public class PostDetailView extends AbstractAuthenticatedParameterView {
     private void loadCommentsAsync(final String postId) {
         LOG.infof("Loading comments for post: %s", LogSanitizer.sanitize(postId));
 
-        this.loadDataAsync(() -> this.postCommentService.getCommentsByPost(postId), this::buildCommentsSection,
-                this::handleCommentLoadError, 15);
+        final int load = ++this.startedCommentLoads;
+        this.loadDataAsync(() -> this.postCommentService.getCommentsByPost(postId), comments -> {
+            // Loads can overlap: an older one that finishes last must not replace the newer list, or report an error.
+            if (load > this.shownCommentLoad) {
+                this.shownCommentLoad = load;
+                this.buildCommentsSection(comments);
+            }
+        }, throwable -> {
+            if (load > this.shownCommentLoad) {
+                this.handleCommentLoadError(throwable);
+            }
+        }, 15);
     }
 
     void handleCommentLoadError(final Throwable throwable) {
         LOG.errorf(throwable, "Error loading comments: %s", LogSanitizer.sanitize(throwable.getMessage()));
+        if (this.commentsContainer.getComponentCount() == 0) {
+            this.commentsContainer.add(new Span("Comments could not be loaded."));
+        }
         MidasErrorHandler.handleInUiContext(throwable);
     }
 

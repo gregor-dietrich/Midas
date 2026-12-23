@@ -25,7 +25,7 @@ public abstract class AbstractPostCommentDialogBase extends AbstractAdminEntityD
         this.commentService = commentService;
     }
 
-    protected void initLayout(final String titleText, final String saveButtonText, @Nullable final String placeholder) {
+    protected void initLayout(final String titleText, @Nullable final String placeholder) {
         this.removeAll();
         this.currentBean = this.currentComment != null ? this.currentComment : new PostCommentDto();
         this.binder = new Binder<>(PostCommentDto.class);
@@ -37,7 +37,7 @@ public abstract class AbstractPostCommentDialogBase extends AbstractAdminEntityD
         contentField.setRequired(true);
         contentField.setWidthFull();
         contentField.setHeight("200px");
-        contentField.setMaxLength(5000);
+        contentField.setMaxLength(10_000);
         if (placeholder != null) {
             contentField.setPlaceholder(placeholder);
         }

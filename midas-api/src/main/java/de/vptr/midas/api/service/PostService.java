@@ -112,14 +112,14 @@ public class PostService {
             jpql.append(" AND p.created >= :startDateTime");
         }
         if (endDateTime != null) {
-            jpql.append(" AND p.created <= :endDateTime");
+            jpql.append(" AND p.created < :endDateTime");
         }
         if (like != null) {
             jpql.append(" AND (LOWER(p.title) LIKE :like ESCAPE '\\'")
                     .append(" OR LOWER(p.content) LIKE :like ESCAPE '\\'")
                     .append(" OR LOWER(p.user.username) LIKE :like ESCAPE '\\')");
         }
-        jpql.append(" ORDER BY p.created DESC");
+        jpql.append(" ORDER BY p.created DESC, p.id DESC");
         return jpql.toString();
     }
 
@@ -153,7 +153,7 @@ public class PostService {
             final int size) {
         final List<PostEntity> posts = PostEntity.find("""
                 SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category \
-                WHERE p.user.publicId = ?1 AND p.published = true ORDER BY p.created DESC""", userPublicId)
+                WHERE p.user.publicId = ?1 AND p.published = true ORDER BY p.created DESC, p.id DESC""", userPublicId)
                 .page(page, size).list();
         return this.toResponseDtos(posts);
     }
@@ -161,7 +161,7 @@ public class PostService {
     /** Returns all posts in the given category with pagination. */
     public List<PostResponseDto> findByCategoryPublicId(final String categoryPublicId, final int page, final int size) {
         final List<PostEntity> posts = PostEntity.find(
-                "SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category WHERE p.category.publicId = ?1 ORDER BY p.created DESC",
+                "SELECT p FROM PostEntity p LEFT JOIN FETCH p.user LEFT JOIN FETCH p.category WHERE p.category.publicId = ?1 ORDER BY p.created DESC, p.id DESC",
                 categoryPublicId).page(page, size).list();
         return this.toResponseDtos(posts);
     }

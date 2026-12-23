@@ -218,4 +218,10 @@ class PostResourceTest {
         authenticatedRequest().when().get(ENDPOINT_URL + "/user/999999").then().statusCode(200).body("size()",
                 equalTo(0));
     }
+
+    @Test
+    void testGetPublishedPosts_isEmptyFarPastTheEnd() {
+        authenticatedRequest().when().get(ENDPOINT_URL + "/published?page=" + Integer.MAX_VALUE + "&size=100").then()
+                .statusCode(200).body("size()", equalTo(0));
+    }
 }

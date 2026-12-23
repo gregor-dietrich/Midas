@@ -12,6 +12,12 @@ class PaginationUtilTest {
     }
 
     @Test
+    void sanitizePage_shouldKeepTheRowOffsetWithinInt() {
+        assertEquals(7, PaginationUtil.sanitizePage(7));
+        assertEquals(21_474_836, PaginationUtil.sanitizePage(Integer.MAX_VALUE));
+    }
+
+    @Test
     void sanitizeSize_shouldUseDefaultsAndCap() {
         assertEquals(20, PaginationUtil.sanitizeSize(0));
         assertEquals(20, PaginationUtil.sanitizeSize(-5));

@@ -9,6 +9,7 @@ import java.util.Optional;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.validation.ValidationException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 
@@ -103,11 +104,10 @@ public class PostCategoryService {
         if (parentPublicId != null) {
             final PostCategoryEntity newParent = PostCategoryEntity.find("publicId", parentPublicId).firstResult();
             if (newParent == null) {
-                throw new WebApplicationException("Parent category not found", Response.Status.BAD_REQUEST);
+                throw new ValidationException("Parent category not found");
             }
             if (newParent.id != null && category.id != null && this.isDescendantOf(newParent.id, category.id)) {
-                throw new WebApplicationException("Cannot set parent to a descendant category",
-                        Response.Status.BAD_REQUEST);
+                throw new ValidationException("Cannot set parent to a descendant category");
             }
             category.parent = newParent;
         } else if (clearIfNull) {

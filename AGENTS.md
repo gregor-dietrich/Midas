@@ -280,12 +280,16 @@ commit and run both again, until a final pass succeeds.
   DTO, run `make openapi` and commit the diff. The contract is also served live
   at `/q/openapi`, with Swagger UI at `/q/swagger-ui` in dev mode. The GUI's
   REST clients and response DTOs are generated from that snapshot at build time
-  (openapi-generator in `midas-gui/pom.xml`), so a change to a path, parameter
-  or response schema that breaks the GUI fails its compile. Request DTOs,
-  `AuthClient` and `BackendHealthClient` stay hand-written; the generated
-  clients use a request DTO by its schema name, so it must keep that name, and
-  only the `*HttpContractTest`s check its fields, or catch two same-typed
-  parameters trading places. Client-wide annotations (`@Timeout`,
+  (openapi-generator in `midas-gui/pom.xml`), so removing or renaming an
+  operation, parameter or response field the GUI uses fails its compile. Adding
+  a parameter to an operation that already has a path or query parameter does
+  not: calls set these by name, on the operation's `XxxRequest`, and one left
+  unset still compiles. The `*HttpContractTest`s fail when a call omits a
+  parameter they expect, but not over a new query parameter: add it to the
+  matching test together with the call. Request DTOs, `AuthClient` and
+  `BackendHealthClient` stay hand-written; the generated clients use a request
+  DTO by its schema name, so it must keep that name, and only tests that assert
+  the sent body check its fields. Client-wide annotations (`@Timeout`,
   `@RegisterClientHeaders`) live in the template
   `midas-gui/src/main/openapi-templates/api.mustache`, and so does each method's
   `@Retry`: only connection failures and timeouts are retried, never an HTTP
@@ -349,7 +353,9 @@ commit and run both again, until a final pass succeeds.
   throttle, goes through `UsernameUtil.normalize`; otherwise each spelling of a
   name would get its own set of password guesses (#82).
 - **Pagination**: Normalization of `page`, `size`, and `limit` parameters at
-  both GUI and API levels.
+  both GUI and API levels. A GUI lookup that needs the complete list loads it
+  with `PaginationParamUtil.fetchAllPages`, whose Javadoc says what the endpoint
+  must do, such as sort by a unique key (`created` alone ties).
 - **Security**: Basic Auth with BCrypt. The GUI stores backend credentials
   behind an opaque session ID.
 - **Architecture**: Prefer composition and clear abstraction. Use MicroProfile

@@ -526,6 +526,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -676,6 +677,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -955,6 +957,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: query
         in: query
         schema:
@@ -1592,6 +1595,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -1627,14 +1631,8 @@ paths:
               $ref: "#/components/schemas/PostCategoryDto"
         required: true
       responses:
-        "400":
-          description: Invalid parent category
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
         "422":
-          description: Validation failed
+          description: "Validation failed, or invalid parent category"
           content:
             application/json:
               schema:
@@ -1649,6 +1647,8 @@ paths:
           description: Not Authorized
         "403":
           description: Not Allowed
+        "400":
+          description: Bad Request
       summary: Create Category
       security:
       - basicAuth:
@@ -1754,14 +1754,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
-        "400":
-          description: Invalid parent category
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
         "422":
-          description: Validation failed
+          description: "Validation failed, or invalid parent category"
           content:
             application/json:
               schema:
@@ -1776,6 +1770,8 @@ paths:
           description: Not Authorized
         "403":
           description: Not Allowed
+        "400":
+          description: Bad Request
       summary: Update Category
       security:
       - basicAuth:
@@ -1803,8 +1799,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
-        "400":
-          description: Invalid parent category
+        "422":
+          description: "Validation failed, or invalid parent category"
           content:
             application/json:
               schema:
@@ -1893,6 +1889,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -1930,14 +1927,9 @@ paths:
               $ref: "#/components/schemas/PostCommentDto"
         required: true
       responses:
-        "400":
-          description: Comments not allowed on this post
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
         "422":
-          description: Validation failed
+          description: "Validation failed, or the post is missing, unpublished or\
+            \ not commentable"
           content:
             application/json:
               schema:
@@ -1952,6 +1944,8 @@ paths:
           description: Not Authorized
         "403":
           description: Not Allowed
+        "400":
+          description: Bad Request
       summary: Create Comment
       security:
       - basicAuth:
@@ -2004,6 +1998,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -2102,6 +2097,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -2279,6 +2275,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -2515,6 +2512,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -2935,6 +2933,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -3010,6 +3009,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -3116,6 +3116,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: query
         in: query
         schema:
@@ -3192,6 +3193,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -3234,6 +3236,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -3412,6 +3415,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:
@@ -4147,6 +4151,7 @@ paths:
           format: int32
           default: 0
           minimum: 0
+          maximum: 21474836
       - name: size
         in: query
         schema:

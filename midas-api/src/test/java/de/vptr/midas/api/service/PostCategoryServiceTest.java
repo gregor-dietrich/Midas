@@ -75,7 +75,7 @@ class PostCategoryServiceTest {
         final var category = ServiceTestDataBuilder.createUniquePostCategoryDto();
         category.parentPublicId = "999999";
 
-        assertThrows(WebApplicationException.class, () -> {
+        assertThrows(ValidationException.class, () -> {
             this.postCategoryService.createCategory(category);
         });
     }

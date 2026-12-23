@@ -168,14 +168,17 @@
                 <!-- ApiException is checked and cannot pass through the ServiceHelper lambdas;
                 without the mapper, errors arrive as WebApplicationException instead. -->
                 <microprofileRegisterExceptionMapper>false</microprofileRegisterExceptionMapper>
+                <!-- One XxxRequest per operation with path or query parameters, set by name: openapi.yaml
+                lists query parameters alphabetically, so a positional call would take (endDate,
+                startDate), and swapping the two would compile. @BeanParam sends the same request. -->
+                <useSingleRequestParameter>true</useSingleRequestParameter>
               </configOptions>
             </configuration>
           </execution>
         </executions>
       </plugin>
       <!-- Generated sources are excluded from the gates (see also error-prone.extra.args
-      above, spotbugs-exclude.xml, and JaCoCo's dto exclude). The generated clients are interfaces
-      without executable code, so JaCoCo has nothing to count in them. -->
+      above, spotbugs-exclude.xml, and JaCoCo's client and dto excludes). -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-checkstyle-plugin</artifactId>
@@ -201,6 +204,8 @@
           <excludes>
             <exclude>de/vptr/midas/gui/view/**</exclude>
             <exclude>de/vptr/midas/gui/component/**</exclude>
+            <!-- The generated clients' request classes; the interfaces around them have no code to count. -->
+            <exclude>de/vptr/midas/gui/client/*Client$*Request*</exclude>
             <!-- Generated response DTOs and hand-written forms. The hand-written from() mappers are
             covered by DtoFromTest rather than held to the gate. -->
             <exclude>de/vptr/midas/gui/dto/**</exclude>

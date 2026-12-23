@@ -1,11 +1,15 @@
 package de.vptr.midas.gui.view;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
@@ -21,11 +25,17 @@ import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.dom.ElementFactory;
+import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.server.Command;
 import com.vaadin.flow.shared.Registration;
 
+import de.vptr.midas.gui.dto.PostCommentResponseDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
+import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.service.Broadcaster;
 import de.vptr.midas.gui.service.PostCommentService;
 import de.vptr.midas.gui.util.NotificationUtil;
@@ -94,23 +104,20 @@ class PostDetailViewTest {
         verify(registration).remove();
     }
 
-    @Test
     @SuppressWarnings("unchecked")
-    void broadcasterCallback_shouldRefreshComments_whenMessageMatchesCurrentPost() {
+    private Consumer<String> attachToPost(final String postId) {
         final ArgumentCaptor<Consumer<String>> captor = ArgumentCaptor.forClass(Consumer.class);
         when(this.broadcaster.register(captor.capture())).thenReturn(mock(Registration.class));
 
         try {
             final var field = PostDetailView.class.getDeclaredField("currentPostId");
             field.setAccessible(true);
-            field.set(this.view, "123");
+            field.set(this.view, postId);
         } catch (final Exception e) {
             throw new RuntimeException(e);
         }
 
         this.view.onAttach(new AttachEvent(this.view, true));
-
-        final var callback = captor.getValue();
 
         // Mock UI.access to run immediately
         when(this.ui.access(any(Command.class))).thenAnswer(invocation -> {
@@ -119,9 +126,71 @@ class PostDetailViewTest {
             return mock(Registration.class, Mockito.withSettings().extraInterfaces(Future.class));
         });
 
-        callback.accept("comment-created:123");
+        return captor.getValue();
+    }
 
-        verify(this.postCommentService).getCommentsByPost("123");
+    private VerticalLayout commentsContainer() throws ReflectiveOperationException {
+        final var field = PostDetailView.class.getDeclaredField("commentsContainer");
+        field.setAccessible(true);
+        return (VerticalLayout) field.get(this.view);
+    }
+
+    private String commentsHeading() throws ReflectiveOperationException {
+        return ((H3) this.commentsContainer().getComponentAt(0)).getText();
+    }
+
+    @Test
+    void broadcasterCallback_shouldRefreshComments_whenMessageMatchesCurrentPost() {
+        this.attachToPost("123").accept("comment-created:123");
+
+        verify(this.postCommentService, timeout(5_000)).getCommentsByPost("123");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void overlappingCommentLoads_shouldOnlyShowNewerResults() throws Exception {
+        final ArgumentCaptor<Consumer<List<PostCommentResponseDto>>> loaded = ArgumentCaptor.forClass(Consumer.class);
+        final ArgumentCaptor<Consumer<Throwable>> failed = ArgumentCaptor.forClass(Consumer.class);
+        Mockito.doNothing().when(this.view).loadDataAsync(any(), loaded.capture(), failed.capture(), anyInt());
+        final var callback = this.attachToPost("123");
+        for (int i = 0; i < 3; i++) {
+            callback.accept("comment-created:123");
+        }
+        final var comment = new PostCommentResponseDto();
+
+        loaded.getAllValues().get(1).accept(List.of(comment));
+        loaded.getAllValues().get(0).accept(List.of());
+        failed.getAllValues().get(0).accept(new ServiceException("Backend request failed"));
+
+        assertThat(this.commentsHeading()).isEqualTo("Comments (1)");
+        this.notificationMock.verifyNoInteractions();
+
+        loaded.getAllValues().get(2).accept(List.of(comment, comment));
+
+        assertThat(this.commentsHeading()).isEqualTo("Comments (2)");
+
+        this.view.handleCommentLoadError(new ServiceException("Backend request failed"));
+
+        assertThat(this.commentsHeading()).isEqualTo("Comments (2)");
+    }
+
+    @Test
+    void handleCommentLoadError_shouldSayTheCommentsAreMissing_whenNoneAreShown() throws Exception {
+        this.view.handleCommentLoadError(new ServiceException("Backend request failed"));
+
+        assertThat(this.commentsContainer().getChildren()).singleElement()
+                .satisfies(child -> assertThat(((Span) child).getText()).isEqualTo("Comments could not be loaded."));
+    }
+
+    @Test
+    void onBeforeEnter_shouldDropThePreviousPostsComments() throws Exception {
+        this.view.handleCommentLoadError(new ServiceException("Backend request failed"));
+        this.view.identifier = "Next post";
+        Mockito.doNothing().when(this.view).loadDataAsync(any(), any(), any(), anyInt());
+
+        this.view.onBeforeEnterAuthenticated(mock(BeforeEnterEvent.class));
+
+        assertThat(this.commentsContainer().getComponentCount()).isZero();
     }
 
     @Test

@@ -10,7 +10,7 @@ import de.vptr.midas.api.util.PaginationUtil;
 
 /**
  * Documents the bounds {@link PaginationUtil} clamps the {@code page}, {@code size} and {@code limit} query parameters
- * to, so the contract states the page-size maximum instead of every resource repeating the annotations.
+ * to, so the contract states them instead of every resource repeating the annotations.
  */
 public class PaginationOpenApiFilter implements OASFilter {
 
@@ -21,7 +21,8 @@ public class PaginationOpenApiFilter implements OASFilter {
             return parameter;
         }
         switch (parameter.getName()) {
-            case "page" -> schema.minimum(BigDecimal.valueOf(PaginationUtil.DEFAULT_PAGE));
+            case "page" -> schema.minimum(BigDecimal.valueOf(PaginationUtil.DEFAULT_PAGE))
+                    .maximum(BigDecimal.valueOf(PaginationUtil.MAX_PAGE));
             case "size", "limit" -> schema.minimum(BigDecimal.ONE).maximum(BigDecimal.valueOf(PaginationUtil.MAX_SIZE));
             default -> {
                 // not a pagination parameter

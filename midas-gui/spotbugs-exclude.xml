@@ -107,12 +107,22 @@
     The generator's model template keeps list-valued properties by reference, which raises
     EI_EXPOSE_REP/EI_EXPOSE_REP2. Overriding that template next to the customised client
     template (src/main/openapi-templates/api.mustache) could copy them; this repository does not.
-    The generated clients are interfaces and raise nothing. The hand-written request DTOs share
-    the dto package but none of these names.
+    The hand-written request DTOs share the dto package but none of these names.
   -->
   <Match>
     <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
     <Class name="~de\.vptr\.midas\.gui\.dto\.(AccountAccessResponseDto|AccountAssociationResponseDto|AccountResponseDto|ApiErrorResponse|BalancePointDto|BalanceResponseDto|PageResponseDto|PaymentResponseDto|PostCategoryResponseDto|PostCommentResponseDto|PostResponseDto|UserGroupResponseDto|UserRankResponseDto|UserResponseDto)" />
+  </Match>
+
+  <!--
+    URF_UNREAD_FIELD on the request classes of the generated clients:
+    useSingleRequestParameter (pom.xml) nests one XxxRequest per operation in each client. Its
+    private @PathParam and @QueryParam fields are read only through @BeanParam, by code Quarkus
+    generates, which SpotBugs does not analyse.
+  -->
+  <Match>
+    <Bug pattern="URF_UNREAD_FIELD" />
+    <Class name="~de\.vptr\.midas\.gui\.client\.\w+Client\$\w+Request" />
   </Match>
 
 </FindBugsFilter>

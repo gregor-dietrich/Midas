@@ -14,6 +14,23 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.logging.Logger;
 
 import de.vptr.midas.gui.client.AccountClient;
+import de.vptr.midas.gui.client.AccountClient.AssociateUserWithAccountRequest;
+import de.vptr.midas.gui.client.AccountClient.CreateMyAccountPaymentRequest;
+import de.vptr.midas.gui.client.AccountClient.DeleteAccountRequest;
+import de.vptr.midas.gui.client.AccountClient.DeleteMyAccountPaymentRequest;
+import de.vptr.midas.gui.client.AccountClient.GetAccountsByUserRequest;
+import de.vptr.midas.gui.client.AccountClient.GetAllAccountsRequest;
+import de.vptr.midas.gui.client.AccountClient.GetAssociatedUsersRequest;
+import de.vptr.midas.gui.client.AccountClient.GetMyAccountBalanceHistoryRequest;
+import de.vptr.midas.gui.client.AccountClient.GetMyAccountBalanceRequest;
+import de.vptr.midas.gui.client.AccountClient.GetMyAccountPaymentsRequest;
+import de.vptr.midas.gui.client.AccountClient.GetMyAccountsWithBalancesRequest;
+import de.vptr.midas.gui.client.AccountClient.GetMyTotalBalanceHistoryRequest;
+import de.vptr.midas.gui.client.AccountClient.RemoveUserFromAccountRequest;
+import de.vptr.midas.gui.client.AccountClient.SearchAccountsRequest;
+import de.vptr.midas.gui.client.AccountClient.UpdateAccountRequest;
+import de.vptr.midas.gui.client.AccountClient.UpdateMyAccountPaymentRequest;
+import de.vptr.midas.gui.client.AccountClient.UpdateUserAccountMetaRequest;
 import de.vptr.midas.gui.dto.AccountDto;
 import de.vptr.midas.gui.dto.AccountResponseDto;
 import de.vptr.midas.gui.dto.BalancePointDto;
@@ -45,15 +62,18 @@ public class AccountService {
         LOG.debug("Fetching all accounts");
         final Integer safePage = PaginationParamUtil.sanitizePage(page);
         final Integer safeSize = PaginationParamUtil.sanitizeSize(size);
-        return ServiceHelper.execute(() -> this.accountClient.getAllAccounts(safePage, safeSize), this.authService, LOG,
-                "fetching accounts");
+        return ServiceHelper.execute(
+                () -> this.accountClient
+                        .getAllAccounts(GetAllAccountsRequest.newInstance().page(safePage).size(safeSize)),
+                this.authService, LOG, "fetching accounts");
     }
 
     /** Returns the accounts by user. */
     public List<AccountResponseDto> getAccountsByUser(final String userId) {
         LOG.debugf("Fetching accounts for user: %s", LogSanitizer.sanitize(userId));
-        return ServiceHelper.execute(() -> this.accountClient.getAccountsByUser(userId), this.authService, LOG,
-                "fetching accounts for user " + userId);
+        return ServiceHelper.execute(
+                () -> this.accountClient.getAccountsByUser(GetAccountsByUserRequest.newInstance().userPublicId(userId)),
+                this.authService, LOG, "fetching accounts for user " + userId);
     }
 
     // User-facing method that doesn't require admin permissions
@@ -73,23 +93,27 @@ public class AccountService {
             @Nullable final LocalDate endDate) {
         LOG.debug("Fetching accounts with balances for current user");
         return ServiceHelper.execute(
-                () -> this.accountClient.getMyAccountsWithBalances(endDate, PaginationParamUtil.DEFAULT_PAGE,
-                        PaginationParamUtil.MAX_SIZE, startDate),
+                () -> this.accountClient.getMyAccountsWithBalances(
+                        GetMyAccountsWithBalancesRequest.newInstance().startDate(startDate).endDate(endDate)
+                                .page(PaginationParamUtil.DEFAULT_PAGE).size(PaginationParamUtil.MAX_SIZE)),
                 this.authService, LOG, "fetching my accounts with balances");
     }
 
     /** Handles the search accounts operation. */
     public List<AccountResponseDto> searchAccounts(final String query) {
         LOG.debugf("Searching accounts with query: %s", LogSanitizer.sanitize(query));
-        return ServiceHelper.execute(() -> this.accountClient.searchAccounts(query), this.authService, LOG,
-                "searching accounts");
+        return ServiceHelper.execute(
+                () -> this.accountClient.searchAccounts(SearchAccountsRequest.newInstance().query(query)),
+                this.authService, LOG, "searching accounts");
     }
 
     /** Returns the associated users. */
     public List<UserResponseDto> getAssociatedUsers(final String accountId) {
         LOG.debugf("Fetching users associated with account: %s", LogSanitizer.sanitize(accountId));
-        return ServiceHelper.execute(() -> this.accountClient.getAssociatedUsers(accountId), this.authService, LOG,
-                "fetching users for account " + accountId);
+        return ServiceHelper.execute(
+                () -> this.accountClient
+                        .getAssociatedUsers(GetAssociatedUsersRequest.newInstance().publicId(accountId)),
+                this.authService, LOG, "fetching users for account " + accountId);
     }
 
     /** Creates a new account. */
@@ -103,15 +127,17 @@ public class AccountService {
     public AccountDto updateAccount(final AccountDto account) {
         final String publicId = Objects.requireNonNull(account.getPublicId(), "account.publicId");
         LOG.debugf("Updating account: %s", LogSanitizer.sanitize(account));
-        return AccountDto.from(ServiceHelper.execute(() -> this.accountClient.updateAccount(publicId, account),
+        return AccountDto.from(ServiceHelper.execute(
+                () -> this.accountClient.updateAccount(UpdateAccountRequest.newInstance().publicId(publicId), account),
                 this.authService, LOG, "updating account " + publicId, "Failed to update account"));
     }
 
     /** Handles the delete account operation. */
     public void deleteAccount(final String id) {
         LOG.debugf("Deleting account with ID: %s", LogSanitizer.sanitize(id));
-        ServiceHelper.executeVoid(() -> this.accountClient.deleteAccount(id), this.authService, LOG,
-                "deleting account " + id);
+        ServiceHelper.executeVoid(
+                () -> this.accountClient.deleteAccount(DeleteAccountRequest.newInstance().publicId(id)),
+                this.authService, LOG, "deleting account " + id);
     }
 
     /** Handles the associate user with account operation. */
@@ -120,7 +146,8 @@ public class AccountService {
                 LogSanitizer.sanitize(accountId));
         ServiceHelper.executeVoid(() -> {
             try {
-                this.accountClient.associateUserWithAccount(accountId, userId);
+                this.accountClient.associateUserWithAccount(
+                        AssociateUserWithAccountRequest.newInstance().accountPublicId(accountId).userPublicId(userId));
             } catch (final WebApplicationException e) {
                 if (e.getResponse().getStatus() == 409) {
                     e.getResponse().close();
@@ -134,8 +161,10 @@ public class AccountService {
     /** Removes the user from account. */
     public void removeUserFromAccount(final String accountId, final String userId) {
         LOG.debugf("Removing user %s from account %s", LogSanitizer.sanitize(userId), LogSanitizer.sanitize(accountId));
-        ServiceHelper.executeVoid(() -> this.accountClient.removeUserFromAccount(accountId, userId), this.authService,
-                LOG, "removing user " + userId + " from account " + accountId);
+        ServiceHelper.executeVoid(
+                () -> this.accountClient.removeUserFromAccount(
+                        RemoveUserFromAccountRequest.newInstance().accountPublicId(accountId).userPublicId(userId)),
+                this.authService, LOG, "removing user " + userId + " from account " + accountId);
     }
 
     /** Updates the user-account meta (e.g. isNegative, canManage flags) for the given association. */
@@ -146,15 +175,20 @@ public class AccountService {
         final var dto = new UserAccountMetaDto();
         dto.setIsNegative(isNegative);
         dto.setCanManage(canManage);
-        ServiceHelper.executeVoid(() -> this.accountClient.updateUserAccountMeta(accountId, userId, dto),
-                this.authService, LOG, "updating user-account meta");
+        ServiceHelper
+                .executeVoid(
+                        () -> this.accountClient.updateUserAccountMeta(UpdateUserAccountMetaRequest.newInstance()
+                                .accountPublicId(accountId).userPublicId(userId), dto),
+                        this.authService, LOG, "updating user-account meta");
     }
 
     /** Deletes the my account payment. */
     public void deleteMyAccountPayment(final String accountId, final String paymentId) {
         LOG.debugf("Deleting payment %s for my account: %s", LogSanitizer.sanitize(paymentId),
                 LogSanitizer.sanitize(accountId));
-        ServiceHelper.executeVoid(() -> this.accountClient.deleteMyAccountPayment(accountId, paymentId),
+        ServiceHelper.executeVoid(
+                () -> this.accountClient.deleteMyAccountPayment(DeleteMyAccountPaymentRequest.newInstance()
+                        .accountPublicId(accountId).paymentPublicId(paymentId)),
                 this.authService, LOG, "deleting payment " + paymentId + " for my account " + accountId);
     }
 
@@ -166,9 +200,10 @@ public class AccountService {
     public BigDecimal getMyAccountBalance(final String accountId, @Nullable final LocalDate startDate,
             @Nullable final LocalDate endDate) {
         LOG.debugf("Fetching balance for my account: %s", LogSanitizer.sanitize(accountId));
-        return requireBalance(
-                ServiceHelper.execute(() -> this.accountClient.getMyAccountBalance(accountId, endDate, startDate),
-                        this.authService, LOG, "fetching balance for my account " + accountId));
+        return requireBalance(ServiceHelper.execute(
+                () -> this.accountClient.getMyAccountBalance(GetMyAccountBalanceRequest.newInstance()
+                        .publicId(accountId).startDate(startDate).endDate(endDate)),
+                this.authService, LOG, "fetching balance for my account " + accountId));
     }
 
     /**
@@ -179,7 +214,9 @@ public class AccountService {
     public List<BalancePointDto> getMyAccountBalanceHistory(final String accountId, @Nullable final LocalDate startDate,
             @Nullable final LocalDate endDate) {
         LOG.debugf("Fetching balance history for my account: %s", LogSanitizer.sanitize(accountId));
-        return ServiceHelper.execute(() -> this.accountClient.getMyAccountBalanceHistory(accountId, endDate, startDate),
+        return ServiceHelper.execute(
+                () -> this.accountClient.getMyAccountBalanceHistory(GetMyAccountBalanceHistoryRequest.newInstance()
+                        .publicId(accountId).startDate(startDate).endDate(endDate)),
                 this.authService, LOG, "fetching balance history for my account " + accountId);
     }
 
@@ -191,7 +228,9 @@ public class AccountService {
     public List<BalancePointDto> getMyTotalBalanceHistory(@Nullable final LocalDate startDate,
             @Nullable final LocalDate endDate) {
         LOG.debug("Fetching total balance history for current user");
-        return ServiceHelper.execute(() -> this.accountClient.getMyTotalBalanceHistory(endDate, startDate),
+        return ServiceHelper.execute(
+                () -> this.accountClient.getMyTotalBalanceHistory(
+                        GetMyTotalBalanceHistoryRequest.newInstance().startDate(startDate).endDate(endDate)),
                 this.authService, LOG, "fetching total balance history");
     }
 
@@ -214,7 +253,9 @@ public class AccountService {
         final Integer safePage = PaginationParamUtil.sanitizePage(page);
         final Integer safeSize = PaginationParamUtil.sanitizeSize(size);
         return ServiceHelper.execute(
-                () -> this.accountClient.getMyAccountPayments(accountId, endDate, safePage, query, safeSize, startDate),
+                () -> this.accountClient
+                        .getMyAccountPayments(GetMyAccountPaymentsRequest.newInstance().publicId(accountId)
+                                .startDate(startDate).endDate(endDate).query(query).page(safePage).size(safeSize)),
                 this.authService, LOG, "fetching payments for my account " + accountId);
     }
 
@@ -223,8 +264,9 @@ public class AccountService {
     public PaymentDto createMyAccountPayment(final String accountId, final PaymentDto payment) {
         LOG.debugf("Creating payment for my account: %s", LogSanitizer.sanitize(accountId));
         return PaymentDto.from(ServiceHelper.execute(
-                () -> this.accountClient.createMyAccountPayment(accountId, payment), this.authService, LOG,
-                "creating payment for my account " + accountId, "Failed to create payment"));
+                () -> this.accountClient.createMyAccountPayment(
+                        CreateMyAccountPaymentRequest.newInstance().accountPublicId(accountId), payment),
+                this.authService, LOG, "creating payment for my account " + accountId, "Failed to create payment"));
     }
 
     // User-facing method that checks account access before updating payment
@@ -233,7 +275,9 @@ public class AccountService {
         LOG.debugf("Updating payment %s for my account: %s", LogSanitizer.sanitize(paymentId),
                 LogSanitizer.sanitize(accountId));
         return PaymentDto.from(ServiceHelper.execute(
-                () -> this.accountClient.updateMyAccountPayment(accountId, paymentId, payment), this.authService, LOG,
-                "updating payment " + paymentId + " for my account " + accountId, "Failed to update payment"));
+                () -> this.accountClient.updateMyAccountPayment(UpdateMyAccountPaymentRequest.newInstance()
+                        .accountPublicId(accountId).paymentPublicId(paymentId), payment),
+                this.authService, LOG, "updating payment " + paymentId + " for my account " + accountId,
+                "Failed to update payment"));
     }
 }

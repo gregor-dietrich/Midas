@@ -6,15 +6,15 @@ public final class PaginationUtil {
     public static final int DEFAULT_SIZE = 20;
     public static final int DEFAULT_RECENT_LIMIT = 10;
     public static final int MAX_SIZE = 100;
+    /** The last page whose row offset still fits an int at {@link #MAX_SIZE}. */
+    public static final int MAX_PAGE = Integer.MAX_VALUE / MAX_SIZE;
 
     private PaginationUtil() {
     }
 
-    /**
-     * Normalizes page number to the default page when the provided value is negative.
-     */
+    /** Normalizes page index to a non-negative value and enforced max. */
     public static int sanitizePage(final int page) {
-        return Math.max(DEFAULT_PAGE, page);
+        return Math.clamp(page, DEFAULT_PAGE, MAX_PAGE);
     }
 
     /** Normalizes page size to defaults and enforced max. */

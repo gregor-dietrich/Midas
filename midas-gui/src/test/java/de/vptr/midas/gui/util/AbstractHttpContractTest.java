@@ -3,6 +3,8 @@ package de.vptr.midas.gui.util;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import java.util.Collections;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -31,6 +33,13 @@ public abstract class AbstractHttpContractTest {
     void setUpStubBackend() {
         StubBackend.reset();
         when(this.authService.requireAuthorizationHeader()).thenReturn(AUTH_HEADER);
+    }
+
+    /** Stubs a list of two pages: a full one that repeats {@code item}, and one that holds only {@code lastItem}. */
+    protected static void stubTwoPages(final String pathSuffix, final String item, final String lastItem) {
+        StubBackend.stub("GET", pathSuffix + "?page=0&size=100", 200,
+                "[" + String.join(",", Collections.nCopies(100, item)) + "]");
+        StubBackend.stub("GET", pathSuffix + "?page=1&size=100", 200, "[" + lastItem + "]");
     }
 
     /**

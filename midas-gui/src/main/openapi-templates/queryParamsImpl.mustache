@@ -1,0 +1,1 @@
+{{! Setter side of queryParams.mustache: optional parameters stay @Nullable for NullAway. }}{{#isQueryParam}}{{^required}}@jakarta.annotation.Nullable {{/required}}{{{dataType}}} {{paramName}}{{/isQueryParam}}

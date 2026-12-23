@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import de.vptr.midas.gui.dto.PostDto;
+import de.vptr.midas.gui.dto.PostResponseDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.util.AbstractHttpContractTest;
@@ -84,8 +85,9 @@ class PostServiceHttpContractTest extends AbstractHttpContractTest {
                         Map.of("categoryPublicId", CATEGORY_ID, "startDate", "2026-01-01", "endDate", "2026-01-31",
                                 "query", "release", "page", "2", "size", "10"),
                         s -> s.getPublishedPosts(CATEGORY_ID, JANUARY_FIRST, JANUARY_LAST, "release", 2, 10)),
-                lookup("/posts/user/" + USER_ID, Map.of(), s -> s.getPostsByUser(USER_ID)),
-                lookup("/posts/category/" + CATEGORY_ID, Map.of(), s -> s.getPostsByCategory(CATEGORY_ID)),
+                lookup("/posts/user/" + USER_ID, Map.of("page", "0", "size", "100"), s -> s.getPostsByUser(USER_ID)),
+                lookup("/posts/category/" + CATEGORY_ID, Map.of("page", "0", "size", "100"),
+                        s -> s.getPostsByCategory(CATEGORY_ID)),
                 lookup("/posts/search", Map.of("query", "release"), s -> s.searchPosts("release")),
                 lookup("/posts/date-range", Map.of("startDate", "2026-01-01", "endDate", "2026-01-31"),
                         s -> s.getPostsByDateRange(JANUARY_FIRST, JANUARY_LAST)));
@@ -103,6 +105,26 @@ class PostServiceHttpContractTest extends AbstractHttpContractTest {
         final var request = StubBackend.onlyRequest();
         assertThat(request.path()).endsWith(suffix);
         assertThat(request.queryParams()).isEqualTo(query);
+    }
+
+    @Test
+    void getPostsByUser_returnsEveryPage() {
+        this.assertReturnsEveryPage("/posts/user/" + USER_ID, s -> s.getPostsByUser(USER_ID));
+    }
+
+    @Test
+    void getPostsByCategory_returnsEveryPage() {
+        this.assertReturnsEveryPage("/posts/category/" + CATEGORY_ID, s -> s.getPostsByCategory(CATEGORY_ID));
+    }
+
+    private void assertReturnsEveryPage(final String suffix, final Function<PostService, List<PostResponseDto>> call) {
+        stubTwoPages(suffix, POST_JSON, POST_JSON.replace("Release notes", "First post"));
+
+        assertThat(call.apply(this.postService)).hasSize(101).extracting(PostResponseDto::getTitle)
+                .startsWith("Release notes").endsWith("First post");
+
+        assertThat(StubBackend.requests()).extracting(StubBackend.Recorded::queryParams)
+                .containsExactly(Map.of("page", "0", "size", "100"), Map.of("page", "1", "size", "100"));
     }
 
     @ParameterizedTest(name = "page={0} size={1}")

@@ -35,7 +35,8 @@ import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
  *
  * <p>
  * Routes are matched on HTTP method plus a path <em>suffix</em>, which keeps the stubs short; the prefix is asserted
- * separately against {@link #API_PREFIX}, by {@link AbstractHttpContractTest} for every request it records.
+ * separately against {@link #API_PREFIX}, by {@link AbstractHttpContractTest} for every request it records. A suffix
+ * that ends in the full query string ({@code /posts?page=1&size=20}) answers only requests with that query.
  */
 public class StubBackend implements QuarkusTestResourceLifecycleManager {
 
@@ -156,7 +157,7 @@ public class StubBackend implements QuarkusTestResourceLifecycleManager {
         REQUESTS.add(new Recorded(exchange.getRequestMethod(), path, exchange.getRequestURI().getQuery(),
                 exchange.getRequestHeaders().getFirst("Authorization"), body));
 
-        final Stubbed stubbed = resolve(exchange.getRequestMethod(), path);
+        final Stubbed stubbed = resolve(exchange.getRequestMethod(), path, exchange.getRequestURI().toString());
         if (stubbed == null) {
             exchange.sendResponseHeaders(501, -1);
             exchange.close();
@@ -181,10 +182,11 @@ public class StubBackend implements QuarkusTestResourceLifecycleManager {
 
     /** Resolves the most specific matching route, preferring the longest suffix. */
     @Nullable
-    private static Stubbed resolve(final String method, final String path) {
+    private static Stubbed resolve(final String method, final String path, final String pathAndQuery) {
         final List<Map.Entry<Route, Stubbed>> matches = new ArrayList<>();
         for (final Map.Entry<Route, Stubbed> entry : ROUTES.entrySet()) {
-            if (entry.getKey().method().equals(method) && path.endsWith(entry.getKey().suffix())) {
+            final String suffix = entry.getKey().suffix();
+            if (entry.getKey().method().equals(method) && (path.endsWith(suffix) || pathAndQuery.endsWith(suffix))) {
                 matches.add(entry);
             }
         }

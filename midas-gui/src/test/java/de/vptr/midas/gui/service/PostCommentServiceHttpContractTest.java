@@ -13,7 +13,9 @@ import java.util.stream.Stream;
 
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.WebApplicationException;
 
+import org.assertj.core.api.AbstractThrowableAssert;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -21,6 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import de.vptr.midas.gui.dto.PostCommentDto;
+import de.vptr.midas.gui.dto.PostCommentResponseDto;
 import de.vptr.midas.gui.exception.AuthenticationException;
 import de.vptr.midas.gui.exception.ServiceException;
 import de.vptr.midas.gui.util.AbstractHttpContractTest;
@@ -47,6 +50,9 @@ class PostCommentServiceHttpContractTest extends AbstractHttpContractTest {
     private static final String COMMENT_VALIDATION_JSON = """
             {"status":422,"error":"Unprocessable Entity","message":"content must not be blank"}""";
 
+    private static final String COMMENT_REFUSAL_JSON = """
+            {"status":422,"error":"Validation failed","message":"Comments are not allowed on this post."}""";
+
     @Inject
     PostCommentService commentService;
 
@@ -67,9 +73,10 @@ class PostCommentServiceHttpContractTest extends AbstractHttpContractTest {
 
     static Stream<Arguments> commentQueries() {
         return Stream.of(
-                commentQuery("/comments/post/" + COMMENTED_POST_ID, Map.of(),
+                commentQuery("/comments/post/" + COMMENTED_POST_ID, Map.of("page", "0", "size", "100"),
                         s -> s.getCommentsByPost(COMMENTED_POST_ID)),
-                commentQuery("/comments/user/" + COMMENTER_ID, Map.of(), s -> s.getCommentsByUser(COMMENTER_ID)),
+                commentQuery("/comments/user/" + COMMENTER_ID, Map.of("page", "0", "size", "100"),
+                        s -> s.getCommentsByUser(COMMENTER_ID)),
                 commentQuery("/comments/search", Map.of("query", "thanks"), s -> s.searchComments("thanks")),
                 commentQuery("/comments/date-range", Map.of("startDate", "2026-02-01", "endDate", "2026-02-28"),
                         s -> s.getCommentsByDateRange(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28))));
@@ -87,6 +94,40 @@ class PostCommentServiceHttpContractTest extends AbstractHttpContractTest {
         final var seen = StubBackend.onlyRequest();
         assertThat(seen.path()).endsWith(suffix);
         assertThat(seen.queryParams()).isEqualTo(query);
+    }
+
+    @Test
+    void getCommentsByPost_returnsEveryPage() {
+        this.assertReturnsEveryPage("/comments/post/" + COMMENTED_POST_ID, s -> s.getCommentsByPost(COMMENTED_POST_ID));
+    }
+
+    @Test
+    void getCommentsByUser_returnsEveryPage() {
+        this.assertReturnsEveryPage("/comments/user/" + COMMENTER_ID, s -> s.getCommentsByUser(COMMENTER_ID));
+    }
+
+    private void assertReturnsEveryPage(final String suffix,
+            final Function<PostCommentService, List<PostCommentResponseDto>> call) {
+        stubTwoPages(suffix, COMMENT_JSON, COMMENT_JSON.replace("reader", "latecomer"));
+
+        assertThat(call.apply(this.commentService)).hasSize(101).extracting(PostCommentResponseDto::getUsername)
+                .startsWith("reader").endsWith("latecomer");
+
+        assertThat(StubBackend.requests()).extracting(StubBackend.Recorded::queryParams)
+                .containsExactly(Map.of("page", "0", "size", "100"), Map.of("page", "1", "size", "100"));
+    }
+
+    /** A page that fails, here on the API's rate limit, fails the whole lookup instead of shortening the list. */
+    @Test
+    void getCommentsByPost_throws_whenLaterPageFails() {
+        final var suffix = "/comments/post/" + COMMENTED_POST_ID;
+        stubTwoPages(suffix, COMMENT_JSON, COMMENT_JSON);
+        StubBackend.stub("GET", suffix + "?page=1&size=100", 429, null);
+
+        assertThatThrownBy(() -> this.commentService.getCommentsByPost(COMMENTED_POST_ID))
+                .isInstanceOf(ServiceException.class).hasMessage("Backend request failed");
+
+        assertThat(StubBackend.requests()).hasSize(2);
     }
 
     @ParameterizedTest(name = "page={0} size={1}")
@@ -153,16 +194,19 @@ class PostCommentServiceHttpContractTest extends AbstractHttpContractTest {
         return Stream.of(
                 failedCommentWrite("POST", "/comments", 422, COMMENT_VALIDATION_JSON, s -> s.createComment(fromView()),
                         "Failed to create comment: content must not be blank"),
+                failedCommentWrite("POST", "/comments", 422, COMMENT_REFUSAL_JSON, s -> s.createComment(fromView()),
+                        "Failed to create comment: Comments are not allowed on this post."),
                 failedCommentWrite("PUT", COMMENT_PATH, 422, COMMENT_VALIDATION_JSON, s -> s.updateComment(fromView()),
                         "Failed to update comment: content must not be blank"));
     }
 
-    /** 422 validation errors surface the operation's failure prefix. */
+    /** 422 validation errors and business-rule refusals surface the operation's failure prefix. */
     @ParameterizedTest(name = "{0} {2}")
     @MethodSource("failedCommentWrites")
     void commentWrites_failWithPrefixedMessage(final String method, final String suffix, final int status,
             @Nullable final String body, final Consumer<PostCommentService> call, final String message) {
-        this.assertCommentFailure(method, suffix, status, body, call, message);
+        this.assertCommentFailure(method, suffix, status, body, call, message).cause().isInstanceOfSatisfying(
+                WebApplicationException.class, e -> assertThat(e.getResponse().getStatus()).isEqualTo(status));
     }
 
     @Test
@@ -176,12 +220,14 @@ class PostCommentServiceHttpContractTest extends AbstractHttpContractTest {
         assertThat(StubBackend.requests()).hasSize(1);
     }
 
-    private void assertCommentFailure(final String method, final String suffix, final int status,
-            @Nullable final String body, final Consumer<PostCommentService> call, final String message) {
+    private AbstractThrowableAssert<?, ? extends Throwable> assertCommentFailure(final String method,
+            final String suffix, final int status, @Nullable final String body, final Consumer<PostCommentService> call,
+            final String message) {
         StubBackend.stub(method, suffix, status, body);
 
-        assertThatThrownBy(() -> call.accept(this.commentService)).isInstanceOf(ServiceException.class)
-                .hasMessage(message);
+        final var failure = assertThatThrownBy(() -> call.accept(this.commentService))
+                .isInstanceOf(ServiceException.class).hasMessage(message);
         assertThat(StubBackend.requests()).hasSize(1);
+        return failure;
     }
 }

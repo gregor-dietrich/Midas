@@ -116,11 +116,15 @@ public class PostCategoryDetailView extends AbstractAuthenticatedParameterView {
 
     private void loadPostsAsync() {
         final var cat = Objects.requireNonNull(this.category);
+        final var grid = Objects.requireNonNull(this.postGrid);
         LOG.infof("Loading posts for category: %s", LogSanitizer.sanitize(cat.getName()));
 
         this.loadDataAsync(() -> this.postService.getPostsByCategory(cat.getPublicId()), posts -> {
             LOG.infof("Successfully loaded %s posts", posts.size());
-            Objects.requireNonNull(this.postGrid).setItems(posts);
-        }, MidasErrorHandler::handleInUiContext, 30);
+            grid.setItems(posts);
+        }, throwable -> {
+            grid.setEmptyStateText("Posts could not be loaded.");
+            MidasErrorHandler.handleInUiContext(throwable);
+        }, 30);
     }
 }

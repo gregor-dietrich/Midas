@@ -482,6 +482,7 @@ Server-side internals are not exposed for `5xx` responses.
 List and recent endpoints normalize pagination inputs before service calls:
 
 - `page < 0` → `0`
+- `page > 21474836` → `21474836`
 - `size <= 0` → `20`
 - `size > 100` → `100`
 - `limit <= 0` → `10`

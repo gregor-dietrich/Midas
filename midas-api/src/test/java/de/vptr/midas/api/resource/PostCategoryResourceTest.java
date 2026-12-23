@@ -22,6 +22,7 @@ import static de.vptr.midas.api.util.TestUtil.testUnauthorizedAccess;
 import static de.vptr.midas.api.util.TestUtil.testUnauthorizedDelete;
 import static de.vptr.midas.api.util.TestUtil.testUnauthorizedPost;
 import static de.vptr.midas.api.util.TestUtil.testUnauthorizedPut;
+import static org.hamcrest.Matchers.equalTo;
 
 import org.junit.jupiter.api.Test;
 
@@ -108,6 +109,23 @@ class PostCategoryResourceTest {
     @Test
     void testCreateCategory_authorizedWithMalformedJson() {
         testAuthorizedPostWithSyntaxError(ENDPOINT_URL, createMalformedJson());
+    }
+
+    @Test
+    void testCreateCategory_refusesMissingParent() {
+        authenticatedJsonRequest().body("{\"name\":\"Child\",\"parentPublicId\":\"01AN4Z07BY79KA1307SR9X4MV5\"}").when()
+                .post(ENDPOINT_URL).then().statusCode(422).body("message", equalTo("Parent category not found"));
+    }
+
+    @Test
+    void testPatchCategory_refusesDescendantAsParent() {
+        final String parentId = createTestCategory();
+        final String childId =
+                authenticatedJsonRequest().body("{\"name\":\"Child\",\"parentPublicId\":\"" + parentId + "\"}").when()
+                        .post(ENDPOINT_URL).then().statusCode(201).extract().path("publicId");
+        authenticatedJsonRequest().body("{\"parentPublicId\":\"" + childId + "\"}").when()
+                .patch(ENDPOINT_URL + "/" + parentId).then().statusCode(422)
+                .body("message", equalTo("Cannot set parent to a descendant category"));
     }
 
     @Test

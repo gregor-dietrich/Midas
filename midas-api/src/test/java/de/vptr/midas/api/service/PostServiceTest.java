@@ -132,6 +132,10 @@ class PostServiceTest extends AbstractIntegrationTest {
         final var inRange = this.postService.findPublishedPosts(this.testCategoryPublicId, today.minusDays(1),
                 today.plusDays(1), null, 0, 20);
         assertEquals(2, inRange.size());
+
+        // The end day ends before the next midnight.
+        PostEntity.update("created = ?1 where publicId = ?2", LocalDate.of(2000, 1, 3).atStartOfDay(),
+                gardening.get(0).publicId);
         final var pastRange = this.postService.findPublishedPosts(this.testCategoryPublicId, LocalDate.of(2000, 1, 1),
                 LocalDate.of(2000, 1, 2), null, 0, 20);
         assertTrue(pastRange.isEmpty());

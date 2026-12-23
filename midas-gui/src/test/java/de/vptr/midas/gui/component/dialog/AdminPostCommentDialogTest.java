@@ -45,7 +45,8 @@ class AdminPostCommentDialogTest extends AbstractDialogTest {
         verify(this.commentService).updateComment(captor.capture());
         assertThat(captor.getValue().getContent()).isEqualTo("Updated comment content");
         assertThat(captor.getValue().getPublicId()).isEqualTo(existingComment.getPublicId());
-        this.notificationMock.verify(() -> NotificationUtil.showSuccess("Comment updated successfully"));
+        this.notificationMock.verify(() -> NotificationUtil.showSuccess("Comment saved successfully"));
+        this.notificationMock.verifyNoMoreInteractions();
         verify(this.onSave).run();
     }
 

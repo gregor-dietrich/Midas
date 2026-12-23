@@ -14,7 +14,8 @@ GUI services are tested in two layers:
 - **Mock-based `*ServiceTest`** mock the generated REST clients with typed
   returns and cover what the stub cannot reach cheaply: connection failures
   (`ServiceConnectionFailureTest`), session caching, CDI events, edge cases of
-  in-memory logic. Express backend errors as a thrown `WebApplicationException`
+  in-memory logic. Match an `XxxRequest` with Mockito's `refEq`: it has no
+  `equals`. Express backend errors as a thrown `WebApplicationException`
   (`new WebApplicationException(500)`) or `ProcessingException`.
 
 ## Utilities

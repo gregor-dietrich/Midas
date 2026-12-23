@@ -85,9 +85,7 @@ public class PostCategoryResource {
     @RolesAllowed({ "post-category:add" })
     @APIResponseSchema(value = PostCategoryResponseDto.class, responseCode = "201",
             responseDescription = "Category created")
-    @APIResponse(responseCode = "400", description = "Invalid parent category",
-            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    @APIResponse(responseCode = "422", description = "Validation failed",
+    @APIResponse(responseCode = "422", description = "Validation failed, or invalid parent category",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response createCategory(@Valid final PostCategoryDto categoryDto) {
         final var responseDto = this.categoryService.createCategory(categoryDto);
@@ -101,9 +99,7 @@ public class PostCategoryResource {
     @APIResponseSchema(value = PostCategoryResponseDto.class, responseDescription = "Category replaced")
     @APIResponse(responseCode = "404", description = "Category not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    @APIResponse(responseCode = "400", description = "Invalid parent category",
-            content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    @APIResponse(responseCode = "422", description = "Validation failed",
+    @APIResponse(responseCode = "422", description = "Validation failed, or invalid parent category",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response updateCategory(@PathParam("publicId") final String publicId,
             @Valid final PostCategoryDto categoryDto) {
@@ -118,7 +114,7 @@ public class PostCategoryResource {
     @APIResponseSchema(value = PostCategoryResponseDto.class, responseDescription = "Category updated")
     @APIResponse(responseCode = "404", description = "Category not found",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
-    @APIResponse(responseCode = "400", description = "Invalid parent category",
+    @APIResponse(responseCode = "422", description = "Validation failed, or invalid parent category",
             content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
     public Response patchCategory(@PathParam("publicId") final String publicId, final PostCategoryDto categoryDto) {
         final var responseDto = this.categoryService.patchCategory(publicId, categoryDto);

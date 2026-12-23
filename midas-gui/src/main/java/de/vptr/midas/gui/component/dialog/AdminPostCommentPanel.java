@@ -3,6 +3,7 @@ package de.vptr.midas.gui.component.dialog;
 import java.util.Objects;
 
 import jakarta.annotation.Nullable;
+import jakarta.ws.rs.WebApplicationException;
 
 import com.vaadin.flow.component.textfield.TextArea;
 
@@ -30,7 +31,7 @@ public class AdminPostCommentPanel extends AbstractPostCommentDialogBase {
     public void open(final PostResponseDto post) {
         this.selectedPost = post;
         this.currentComment = new PostCommentDto();
-        this.initLayout("Add Comment to: " + post.getTitle(), "Post Comment", "Write your comment here...");
+        this.initLayout("Add Comment to: " + post.getTitle(), "Write your comment here...");
     }
 
     @Override
@@ -53,14 +54,15 @@ public class AdminPostCommentPanel extends AbstractPostCommentDialogBase {
         comment.setPostTitle(post.getTitle());
 
         this.commentService.createComment(comment);
-        NotificationUtil.showSuccess("Comment added successfully");
     }
 
+    /** Shows the backend's reason when it refuses the comment (422); any other failure keeps the generic message. */
     @Override
     protected void handleServiceException(final ServiceException e, final String entityName) {
-        final String errorMessage = e.getMessage();
-        if (errorMessage != null && errorMessage.contains("Bad Request")) {
-            NotificationUtil.showError("Post is not commentable");
+        final String reason = e.getMessage();
+        if (reason != null && e.getCause() instanceof final WebApplicationException refusal
+                && refusal.getResponse().getStatus() == 422) {
+            NotificationUtil.showError(e, reason);
         } else {
             super.handleServiceException(e, entityName);
         }

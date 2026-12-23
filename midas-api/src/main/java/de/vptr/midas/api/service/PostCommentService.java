@@ -52,18 +52,18 @@ public class PostCommentService {
                 publicId).<PostCommentEntity>firstResultOptional().map(PostCommentResponseDto::new);
     }
 
-    /** Returns all comments for the given post with pagination. */
+    /** Returns all comments for the given post with pagination, oldest first. */
     public List<PostCommentResponseDto> findByPostPublicId(final String postPublicId, final int page, final int size) {
         final List<PostCommentEntity> comments = PostCommentEntity.find(
-                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE c.post.publicId = ?1",
+                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE c.post.publicId = ?1 ORDER BY c.id",
                 postPublicId).page(page, size).list();
         return comments.stream().map(PostCommentResponseDto::new).toList();
     }
 
-    /** Returns all comments by the given user with pagination. */
+    /** Returns all comments by the given user with pagination, oldest first. */
     public List<PostCommentResponseDto> findByUserPublicId(final String userPublicId, final int page, final int size) {
         final List<PostCommentEntity> comments = PostCommentEntity.find(
-                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE c.user.publicId = ?1",
+                "SELECT c FROM PostCommentEntity c LEFT JOIN FETCH c.post LEFT JOIN FETCH c.user WHERE c.user.publicId = ?1 ORDER BY c.id",
                 userPublicId).page(page, size).list();
         return comments.stream().map(PostCommentResponseDto::new).toList();
     }
@@ -81,15 +81,13 @@ public class PostCommentService {
     public PostCommentResponseDto createComment(final PostCommentDto dto, final String currentUsername) {
         final PostEntity existingPost = PostEntity.find("publicId", dto.postPublicId).firstResult();
         if (existingPost == null) {
-            throw new WebApplicationException("Post with Public ID " + dto.postPublicId + " does not exist.",
-                    Response.Status.BAD_REQUEST);
+            throw new ValidationException("Post with Public ID " + dto.postPublicId + " not found");
         }
         if (existingPost.published == null || !existingPost.published) {
-            throw new WebApplicationException("Cannot add comment to an unpublished post.",
-                    Response.Status.BAD_REQUEST);
+            throw new ValidationException("Cannot add comment to an unpublished post.");
         }
         if (existingPost.commentable == null || !existingPost.commentable) {
-            throw new WebApplicationException("Comments are not allowed on this post.", Response.Status.BAD_REQUEST);
+            throw new ValidationException("Comments are not allowed on this post.");
         }
         final PostCommentEntity comment = new PostCommentEntity();
         comment.content = this.htmlSanitizer.sanitizeComment(dto.content);
