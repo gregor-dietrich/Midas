@@ -1,6 +1,5 @@
 """Exercise scripts/regen-lockfile.sh and the frontend manifest it commits, without Maven, pnpm or network access."""
 
-import json
 import os
 from pathlib import Path
 import shutil
@@ -32,12 +31,6 @@ class CommittedManifestTest(unittest.TestCase):
         # Package keys and resolutions only: a package's deprecation message may hold a link.
         checked = [line for line in lines if line.endswith(":") or line.lstrip().startswith("resolution:")]
         self.assertEqual([line for line in checked if "tarball:" in line or "://" in line], [])
-
-    def test_package_json_names_no_package_manager(self):
-        # pnpm would silently run as the version the field names instead of the one Vaadin pins.
-        package = json.loads((REPOSITORY / "midas-gui/package.json").read_text(encoding="utf-8"))
-
-        self.assertNotIn("packageManager", package)
 
 
 class RegenLockfileTest(unittest.TestCase):

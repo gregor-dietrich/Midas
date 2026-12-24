@@ -33,11 +33,21 @@ jobs:
         with:
           node-version: "26" # the newest 26.x LTS, at or above devkit's 22.22.2 floor
           check-latest: true # not an older 26.x the runner has cached
+      # setup-java's own temurin asks Adoptium's API which build is the newest 25, so an outage there fails
+      # the job. A pinned build needs only GitHub. Renovate does not bump it: do so by hand, in every
+      # workflow step that downloads it.
+      - name: Download the pinned JDK (Temurin 25.0.5.1+2)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL --retry 2 --retry-all-errors --max-time 150 -o /tmp/jdk.tar.gz \
+            https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz
+          echo "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0  /tmp/jdk.tar.gz" | sha256sum -c -
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
-          java-version: "25"
-          check-latest: true # not an older 25.x the runner has cached
+          distribution: jdkfile
+          jdk-file: /tmp/jdk.tar.gz
+          java-version: "25" # a label for a jdkfile: the step above picks the build
+          force-download: true # never a JDK from the runner's tool cache, which setup-java searches first
       # Replaces the settings.xml setup-java writes, whose only content is a server no step uses.
       - name: Use the Maven Central mirror
         run: |
@@ -62,7 +72,7 @@ jobs:
           git config --global http.https://git.vptr.de/.extraHeader \
             "Authorization: Basic $(printf 'ci:%s' "$DEVKIT_TOKEN" | base64 -w0)"
           ./devkitw path
-      - run: make lint # also runs checks that make install and make test leave out
+      - run: make lint-repo # make install and make test run the rest of make lint
       - run: make install
       - run: make test
 
@@ -77,12 +87,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false # no later step pushes; keep the token away from build code
-      # The NVD data, under ~/.m2/repository, is the only part of it cached: a download takes minutes.
+      # The same JDK as in the test job.
+      - name: Download the pinned JDK (Temurin 25.0.5.1+2)
+        timeout-minutes: 10
+        run: |
+          curl -fsSL --retry 2 --retry-all-errors --max-time 150 -o /tmp/jdk.tar.gz \
+            https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz
+          echo "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0  /tmp/jdk.tar.gz" | sha256sum -c -
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
-          java-version: "25"
-          check-latest: true # not an older 25.x the runner has cached
+          distribution: jdkfile
+          jdk-file: /tmp/jdk.tar.gz
+          java-version: "25" # a label for a jdkfile: the step above picks the build
+          force-download: true # never a JDK from the runner's tool cache, which setup-java searches first
       - name: Use the Maven Central mirror
         run: |
           cat >~/.m2/settings.xml <<'EOF'
@@ -95,6 +112,7 @@ jobs:
       - name: Read today's date
         id: date
         run: echo "today=$(date -u +%F)" >>"$GITHUB_OUTPUT"
+      # The only cached part of ~/.m2/repository: a download of the NVD data takes minutes.
       - name: Restore NVD data
         id: nvd
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

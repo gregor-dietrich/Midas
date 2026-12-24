@@ -45,7 +45,7 @@ target.
 - `make audit`: Check the dependencies against OSV and the NVD (see Security
   below for its needs).
 - `make install`: Run `make check`, then `mvn clean install -DskipTests` for
-  both modules.
+  both modules and the frontend pin check.
 - `make build`: Verify environment, package applications, and build Docker
   images.
 - `make check-base-images`: Check the Temurin bases the Dockerfiles pin (see
@@ -61,9 +61,11 @@ target.
   runs `make lint-repo`, `pre-push` runs `make lint-repo test` unless `make
   gate` passed the HEAD being pushed.
 - `make lint`: Run the repository gates (`make lint-repo`), then the quality
-  gate plugins (including `spotless:check`) for both modules.
+  gate plugins (including `spotless:check`) for both modules, the frontend pin
+  check and devkit's checks of the compiled classes.
 - `make test`: Run the Python tests of the scripts (`make test-scripts`), then
-  the full Maven test suite for both modules (requires Docker for API tests).
+  the full Maven test suite for both modules (requires Docker for API tests),
+  the frontend pin check and devkit's checks of the compiled classes.
 - `make dev-api`: Start the backend API in Quarkus Dev Mode (port 8080).
 - `make dev-gui`: Start the frontend GUI in Quarkus Dev Mode (port 8081).
 - `make kill`: Stop this project's Quarkus/Maven JVMs and remove its docker
@@ -148,11 +150,13 @@ The project enforces very strict quality gates:
   (`<includedLicenses combine.children="append">` in `license-maven-plugin`'s
   `add-third-party` execution).
 - **Frontend pins**: devkit's `check_frontend_deps.py` verifies the `@vaadin/*`
-  versions in the committed `midas-gui/package.json`, `pnpm-lock.yaml` and
+  versions in `midas-gui/package.json`, `pnpm-lock.yaml` and
   `pnpm-workspace.yaml` against Vaadin's own version manifest for the pinned
   `${vaadin.version}`, plus any security minimums in `devkit.toml`'s
-  `[frontend.min-pins]`, and fails on a `package-lock.json`. It checks no other
-  package's version. Runs as part of `make lint` and `make install`.
+  `[frontend.min-pins]`, and fails on a `package-lock.json` and on a
+  `packageManager` or `devEngines.packageManager` field in `package.json`. It
+  checks no other package's version. Runs as part of `make lint`, `make test`
+  and `make install`.
 - **Minimum release age**: `midas-gui/pnpm-workspace.yaml` sets
   `minimumReleaseAge: 1440` (minutes) and excludes `@vaadin/*`
   (`minimumReleaseAgeExclude`): pnpm installs no version published less than a
@@ -168,23 +172,24 @@ The project enforces very strict quality gates:
   ignores any `node` on `PATH`, and runs the exact pnpm version its release pins
   through that Node.js's `npx`, so every machine resolves with the same pnpm. A
   `packageManager` field in `midas-gui/package.json` would silently replace that
-  version; a script test refuses one. Both `vaadin.version` and
+  version; the frontend pin check refuses one. Both `vaadin.version` and
   `vaadin.node.version` move with a devkit release.
   Accepted risk: nothing here records a checksum of that pnpm, or of the one
   CI's audit job installs. Each comes from the configured npm registry, and
   Vaadin's is the program that enforces the lockfile's hashes and the release
   age. Reopen it if Vaadin or devkit offers a way to verify one.
 - **Vaadin's React integration stays off** (`vaadin.react.enable` at `false` in
-  `midas-gui/pom.xml`): at its default, `true`, every install brings in
-  commercially licensed `@vaadin` packages and Highcharts. Accepted risk: no gate
-  refuses them; only the lockfile's diff shows one that returns. Add no React
-  view and no `ReactAdapterComponent`: a client-side component is a web
+  `midas-gui/pom.xml`): at its default, `true`, every install brings in React's
+  packages and, once a commercial Vaadin component is on the classpath,
+  commercially licensed `@vaadin` packages and Highcharts. Accepted risk: no
+  gate refuses them; only the lockfile's diff shows one that returns. Add no
+  React view and no `ReactAdapterComponent`: a client-side component is a web
   component, such as `balance-chart.ts`. `react` itself stays in
   `pnpm-lock.yaml`, as a peer dependency of two of Vaadin's dev dependencies.
   Set the property only in the pom, never on one command line: a build with the
   other value rewrites the frontend files.
-- **Frontend installs use pnpm's frozen lockfile** (`vaadin.ci.build`, defaulting
-  to `true` in `devkit-vaadin-parent`): an install takes exactly what
+- **Frontend installs use pnpm's frozen lockfile** (`vaadin.ci.build`,
+  defaulting to `true` in `devkit-vaadin-parent`): an install takes exactly what
   `pnpm-lock.yaml` records and fails when `package.json` or the `overrides` in
   `pnpm-workspace.yaml` disagree with it, e.g. after a Vaadin bump or an
   `@NpmPackage` change. Vaadin skips the install while `package.json` is
@@ -259,15 +264,16 @@ the file itself — never as a convenience. When changing one of these, point ou
 that `aimathtutor` needs the same change, but never edit that repository unless
 explicitly asked to.
 
-You MUST ALWAYS run ALL quality gates AND tests via `make lint` and `make gate`
-before claiming you are done and before every push. `make gate` runs `make
-lint-repo test`, which leaves out checks that `make lint` runs, such as the
-frontend pin check; CI runs them (gregor/devkit#494).
+You MUST ALWAYS run ALL quality gates AND tests via `make gate` before claiming
+you are done and before every push. It runs `make lint-repo test`, which
+includes every check of `make lint`. The frontend pin check then reads the files
+as the tests left them, and a test that starts Vaadin's dev mode can rewrite
+them; CI's `make install` checks the committed ones.
 Commit first, then run `make gate` on the clean tree, then push: only a
 passing run on a strictly clean tree records HEAD, and `pre-push` skips its own
 run of the same gate only for that HEAD, so a run over uncommitted edits is
 repeated by the push. If any quality gates or tests fail, fix them in a new
-commit and run both again, until a final pass succeeds.
+commit and run it again, until a final pass succeeds.
 
 ### Design Patterns & Logic
 
@@ -461,11 +467,12 @@ commit and run both again, until a final pass succeeds.
   (`devkit.toml`, `pom.xml` and `midas-gui/pom.xml`, one PR, which lacks the
   `devkitw` copy a release that changed it needs), and bumps of the pinned
   images (compose, Dockerfiles, the Dev Services image) and workflow actions.
-  Java and CI's Node.js stay on LTS releases. Image tags stay exact, never
-  floating (`18-alpine`, `25-jre`): its versioning rules count the Alpine
-  version as part of the version, so a newer Alpine arrives as an ordinary
-  update. Every update waits until its release is a day old, except a devkit
-  bump, which is proposed at once.
+  The Java images and CI's Node.js stay on LTS releases. Renovate does not bump
+  CI's JDK (see `ci.yml` below). Image tags stay exact, never floating
+  (`18-alpine`, `25-jre`): its versioning rules count the Alpine version as part
+  of the version, so a newer Alpine arrives as an ordinary update. Every update
+  waits until its release is a day old, except a devkit bump, which is proposed
+  at once.
 - `devkitw`, `devkit.toml`: The devkit wrapper and its pin; `.devkit` is the
   gitignored link it creates.
 - No tracked `.claude/settings.json`: the agent-kit plugin, which carries the
@@ -477,7 +484,7 @@ commit and run both again, until a final pass succeeds.
   user-scope one.
 - `docker-compose.yml`: Orchestration for local production-like environments.
 - `.gitea/workflows/ci.yml`: Gitea Actions CI on pushes to `main` and on pull
-  requests: `make lint`, `make install` and `make test` in one job (full
+  requests: `make lint-repo`, `make install` and `make test` in one job (full
   history, which `lint-secrets` needs), `make audit` in another.
   It reads two secrets: `DEVKIT_TOKEN`, a read-only deploy token on devkit that
   fetches it over HTTPS (the forge requires sign-in even for public repos), and
@@ -486,8 +493,12 @@ commit and run both again, until a final pass succeeds.
   mirror of `central`). The JDK, Vaadin's Node.js and `~/.m2/repository` are
   downloaded on every run: any pull request can write the forge's shared cache,
   and restoring an entry can write files anywhere in the job (the workflow's
-  header says how). No application image is built or published in CI; that
-  stays `make release`.
+  header says how). The JDK is one Temurin build, downloaded from GitHub and
+  checked by SHA-256, so that CI does not depend on Adoptium's API; a bump is a
+  change by hand, in every workflow step that downloads it. Accepted risk: CI
+  can lack a JDK fix that the images, whose base Renovate bumps, already have.
+  Reopen it if a CI job needs such a fix.
+  No application image is built or published in CI; that stays `make release`.
 - `.gitea/workflows/base-images.yml`: the base-image check (Docker images
   above), on the pull requests named there. It calls the script directly rather
   than through `make`, so it fetches no devkit and reads no secret.

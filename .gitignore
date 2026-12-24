@@ -6,8 +6,10 @@
 # Binary bundles (GUI)
 midas-gui/src/main/bundles
 
-# Logs
+# Logs (the directories too: make clean removes only what git ignores)
 **/*.log*
+/midas-api/logs/
+/midas-gui/logs/
 
 # Python
 .venv

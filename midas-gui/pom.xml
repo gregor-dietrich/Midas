@@ -7,7 +7,7 @@
   <parent>
     <groupId>de.vptr.devkit</groupId>
     <artifactId>devkit-vaadin-parent</artifactId>
-    <version>0.15.0</version>
+    <version>0.16.0</version>
     <relativePath>../.devkit/java/vaadin/pom.xml</relativePath>
   </parent>
 
@@ -25,8 +25,9 @@
 
     <openapi-generator-plugin.version>7.26.0</openapi-generator-plugin.version>
     <nullaway.annotated.packages>de.vptr.midas.gui</nullaway.annotated.packages>
-    <!-- Off: there are no React views here, and Vaadin's React integration installs commercially licensed packages
-    and Highcharts. Changing it needs make regen-lockfile. -->
+    <!-- Off: there are no React views here, and Vaadin's React integration installs React's packages and, once a
+    commercial Vaadin component is on the classpath, commercially licensed ones and Highcharts. Changing it needs
+    make regen-lockfile. -->
     <vaadin.react.enable>false</vaadin.react.enable>
 
     <assertj.version>3.27.7</assertj.version>

@@ -26,7 +26,8 @@ midas/
 - Python 3.11 (or later), for devkit's build scripts and the project's own
 - Node.js 22.22.2 (or later) with npm, for `make lint`'s and `make format`'s
   Markdown gate
-- pnpm 10.5 (or later), only for `make audit`; the frontend build fetches its own
+- pnpm 10.5 (or later), only for `make audit`; the frontend build fetches its
+  own
 - curl, tar and sha256sum or shasum: devkit downloads its pinned Maven on the
   first target that runs Maven, gitleaks and markdownlint on the first `make
   lint`, and osv-scanner and the OSV database for `make audit`, which needs
@@ -90,7 +91,7 @@ make check           # verify the local environment
 make check-base-images # check the Temurin bases' JAVA_VERSION and trusted roots (needs Docker with buildx, keytool, network)
 make check-devkit    # verify .devkit links to the pin
 make check-java      # Verify checkstyle-project.xml, FRONTEND_DIR, Python >= 3.11, the devkit parent POM, then (the first run downloads devkit's pinned Maven) the JDK and Maven versions and the pom's version pins
-make clean           # mvn clean, plus logs and frontend build output
+make clean           # mvn clean, plus logs and frontend build output that git ignores
 make coverage        # Run all tests incl. ITs with JaCoCo; write .coverage.md
 make dev-api         # start Midas API in Quarkus dev mode (port 8080)
 make dev-gui         # start Midas GUI in Quarkus dev mode (port 8081)
@@ -99,9 +100,9 @@ make format-md       # fix what markdownlint can fix in Markdown
 make gate            # run the push gate (lint-repo, test) and record a passing clean HEAD, which pre-push then skips
 make help            # list the available targets
 make hooks           # install the git hooks (pre-commit: lint-repo; pre-push: lint-repo and test) and configure blame.ignoreRevsFile when .git-blame-ignore-revs exists
-make install         # make check, then mvn clean install -DskipTests
+make install         # make check, then mvn clean install -DskipTests and the frontend pin check
 make kill            # Stop this project's Quarkus/Maven JVMs and its docker compose services
-make lint            # Run lint-repo, then the quality-gate plugins, the frontend pin check, the tool-named annotation check and the unused-method check
+make lint            # Run lint-repo, then the quality-gate plugins, the frontend pin check and the checks of the class files
 make lint-decisions  # check docs/decisions.md's entry format, when the project keeps one
 make lint-devkitw    # check that ./devkitw is not older than the pinned devkit's
 make lint-md         # check Markdown with markdownlint (needs node and npm)
@@ -114,7 +115,7 @@ make rebase          # interactive git rebase against a target (defaults to orig
 make regen-lockfile  # recreate the frontend package.json, pnpm-lock.yaml and pnpm-workspace.yaml at the pinned Vaadin version
 make release         # pull from origin/main, test, make tag, and buildx-push multi-platform images
 make tag             # sign and push a new release tag at the default branch tip (suggests the next version)
-make test            # Run the Maven test suite (mvn verify)
+make test            # Run the Maven test suite (mvn verify), then the frontend pin check and the checks of the class files
 make test-scripts     # run the Python tests of the scripts
 make untag           # delete a release tag locally and on origin (prompts for the tag)
 ```
@@ -164,12 +165,12 @@ For production, the `docker-compose.yml` at the project root includes a
 PostgreSQL service. Production seeds no account. On any start that finds the
 `users` table empty, the API creates an admin from
 `APP_BOOTSTRAP_ADMIN_USERNAME` (default `admin`; 3–50 ASCII letters, digits,
-`.`, `_` and `-`) and `APP_BOOTSTRAP_ADMIN_PASSWORD`, which must meet the regular
-password rules (8–72 characters and at most 72 bytes, with a digit, a lowercase
-and an uppercase letter, and one of `@#$%^&+=!`). Without a password it refuses
-to start. Usernames are stored in lower case, this one included, and signing in
-ignores case. Once any account exists, both settings are ignored and can be
-removed. To regain access later, see [Break-glass: Reset a Lost Admin
+`.`, `_` and `-`) and `APP_BOOTSTRAP_ADMIN_PASSWORD`, which must meet the
+regular password rules (8–72 characters and at most 72 bytes, with a digit, a
+lowercase and an uppercase letter, and one of `@#$%^&+=!`). Without a password
+it refuses to start. Usernames are stored in lower case, this one included, and
+signing in ignores case. Once any account exists, both settings are ignored and
+can be removed. To regain access later, see [Break-glass: Reset a Lost Admin
 Password](#break-glass-reset-a-lost-admin-password).
 
 A production build also refuses to start under the `dev` or `test` profile (e.g.
